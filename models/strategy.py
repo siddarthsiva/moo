@@ -29,6 +29,7 @@ class BovineQuantitativeStrategy:
         mode: str = "directional",  # "directional" or "spread_trading"
         enso_regime: Optional[str] = "super_elnino",
         use_ic_weighting: bool = False,
+        use_supply_chain_modifier: bool = False,
     ):
         self.enso_regime = enso_regime
         if factor_weights is not None:
@@ -41,6 +42,7 @@ class BovineQuantitativeStrategy:
         self.enable_ml       = enable_ml
         self.mode            = mode
         self.use_ic_weighting = use_ic_weighting
+        self.use_supply_chain_modifier = use_supply_chain_modifier
         self.factor_engine   = BovineFactorEngine(weights=self.factor_weights, enso_regime=self.enso_regime)
         self.ml_model        = BovineMLAlphaModel()
 
@@ -70,7 +72,13 @@ class BovineQuantitativeStrategy:
             except Exception:
                 pass
 
-        # 3. Compute Composite Alpha Score (optionally IC-weighted)
+        # 3. Compute Composite Alpha Score (optionally IC-weighted & supply-chain conditioned)
+        sc_mod = 0.0
+        if self.use_supply_chain_modifier:
+            live_px = float(target_df["Close"].iloc[-1])
+            corn_px = float(market_data["ZC=F"]["Close"].iloc[-1]) if "ZC=F" in market_data and not market_data["ZC=F"].empty else 440.0
+            sc_mod = self.factor_engine.compute_supply_chain_modifier(live_price=live_px, corn_price_cents_bu=corn_px)["supply_chain_modifier"]
+
         price_series_for_ic = target_df["Close"] if self.use_ic_weighting else None
         composite_alpha = self.factor_engine.compute_composite_alpha(
             factors_df=factors_df,
@@ -78,6 +86,7 @@ class BovineQuantitativeStrategy:
             custom_weights=self.factor_weights,
             use_ic_weighting=self.use_ic_weighting,
             price_series=price_series_for_ic,
+            supply_chain_modifier=sc_mod,
         )
 
         # 4. Alpha Momentum Filter (suppress whipsaw counter-trend signals)

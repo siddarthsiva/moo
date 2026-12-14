@@ -21,6 +21,8 @@ from factors.sentiment_cot import COTSentimentFactor
 from factors.seasonality import BovineSeasonalityFactor
 from factors.macro_weather import MacroWeatherFactor
 from factors.technical import BovineTechnicalFactors
+from factors.industry_costs import BovineIndustryCostEngine
+from data.supply_demand import GlobalSupplyDemandEngine
 
 
 class BovineFactorEngine:
@@ -44,6 +46,8 @@ class BovineFactorEngine:
         self.season_calc = BovineSeasonalityFactor()
         self.macro_calc  = MacroWeatherFactor()
         self.tech_calc   = BovineTechnicalFactors()
+        self.cost_engine = BovineIndustryCostEngine()
+        self.sd_engine   = GlobalSupplyDemandEngine()
 
     def compute_all_factors(
         self,
@@ -165,6 +169,44 @@ class BovineFactorEngine:
         scalar = 1.0 - 0.5 * ((vol_ratio - 1.3) / (2.0 - 1.3)).clip(0.0, 1.0)
         return scalar.fillna(1.0)
 
+    def compute_supply_chain_modifier(
+        self,
+        live_price: float = 188.50,
+        corn_price_cents_bu: float = 440.0,
+        boxed_beef_cutout_cwt: float = 314.50,
+    ) -> Dict[str, float]:
+        """
+        Synthesizes Global Supply & Demand balance tension (USA herd contraction deficit)
+        and Packer / Feedlot Cost-of-Gain economics into a bounded alpha modifier in [-0.25, +0.25].
+        """
+        sd_df = self.sd_engine.get_sd_overview_df()
+        usa_row = sd_df[sd_df["CODE"] == "USA"]
+        if not usa_row.empty:
+            net_balance = float(usa_row["NET BALANCE (SD DIFF)"].iloc[0])  # e.g. 18 - 92 = -74
+            herd_phase = float(usa_row["HERD PHASE SCORE"].iloc[0])        # e.g. -85
+            # Deficit (negative balance) & liquidation trough -> bullish structural support
+            sd_tension = float(np.clip((-net_balance / 100.0) * 0.6 + (-herd_phase / 100.0) * 0.4, -1.0, 1.0))
+        else:
+            sd_tension = 0.0
+
+        packer = self.cost_engine.calculate_meat_packer_margin(
+            live_cattle_price_cwt=live_price,
+            boxed_beef_cutout_cwt=boxed_beef_cutout_cwt,
+        )
+        cog = self.cost_engine.calculate_feedlot_cost_of_gain(corn_price_usd_bu=corn_price_cents_bu / 100.0)
+        # Healthy packer margin (> $0) supports aggressive slaughter bids; high COG (> $1.35/lb) slows placements
+        packer_sig = float(np.clip(packer["net_packer_margin_usd_per_head"] / 250.0, -1.0, 1.0))
+        cog_sig = float(np.clip((1.30 - cog["cost_of_gain_usd_per_lb"]) / 0.40, -1.0, 1.0))
+
+        raw_mod = 0.55 * sd_tension + 0.25 * packer_sig + 0.20 * cog_sig
+        modifier = float(np.clip(raw_mod * 0.25, -0.25, 0.25))
+        return {
+            "supply_chain_modifier": round(modifier, 4),
+            "sd_tension_score": round(sd_tension, 3),
+            "packer_margin_head": round(float(packer["net_packer_margin_usd_per_head"]), 2),
+            "feedlot_cog_lb": round(float(cog["cost_of_gain_usd_per_lb"]), 3),
+        }
+
     # ------------------------------------------------------------------
     # Composite Alpha
     # ------------------------------------------------------------------
@@ -175,6 +217,7 @@ class BovineFactorEngine:
         custom_weights: Optional[Dict[str, float]] = None,
         use_ic_weighting: bool = False,
         price_series: Optional[pd.Series] = None,
+        supply_chain_modifier: float = 0.0,
     ) -> pd.Series:
         """
         Calculates weighted composite alpha score:
@@ -217,6 +260,9 @@ class BovineFactorEngine:
 
         if total_weight > 0:
             composite = composite / total_weight
+
+        if supply_chain_modifier != 0.0:
+            composite = composite + float(np.clip(supply_chain_modifier, -0.25, 0.25))
 
         return composite.clip(-1.0, 1.0)
 

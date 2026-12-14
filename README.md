@@ -1,6 +1,6 @@
 # PROJECT MOO // BLOOMBERG BOVINE QUANT DESK
 ### Institutional Multi-Factor Quantitative Trading System for Cattle Markets
-**100% Free & Open-Source Commodity Quantitative Platform — v2.1**
+**100% Free & Open-Source Commodity Quantitative Platform — v2.2**
 
 ---
 
@@ -47,8 +47,8 @@
                     |                INTERFACES & EXECUTION MODES                 |
                     |  * Bloomberg Terminal Web Cockpit (6 Workstations)          |
                     |    - 01 // LIVE COCKPIT (8-Asset Quotes, 7-Factor Radar)    |
-                    |    - 02 // STRATEGY BACKTESTER (Rolling IC & Half-Kelly)    |
-                    |    - 03 // FACTOR RESEARCH (7 Panes: Crush..Corn..ML)       |
+                    |    - 02 // STRATEGY BACKTESTER (Portfolio, IC & Kelly)      |
+                    |    - 03 // FACTOR RESEARCH (8 Panes: Crush..ML..Options/LRP) |
                     |    - 04 // PAPER PORTFOLIO (Accounting & Position Brackets) |
                     |    - 05 // CME SPECS & FREE DATA ARCHITECTURE               |
                     |    - 06 // GLOBAL SUPPLY CHAIN, AIS FLEET & INDUSTRY COSTS  |
@@ -146,9 +146,9 @@ An intense ENSO warm phase (Super El Nino, $\text{ONI} \ge +2.0^\circ\text{C}$) 
 
 ---
 
-## 4. v2.0 / v2.1 Model & Terminal Enhancements Summary
+## 4. v2.0 – v2.2 Model & Terminal Enhancements Summary
 
-| Component | v1.0 | v2.0 / v2.1 Enhancement |
+| Component | v1.0 | v2.0 – v2.2 Enhancement |
 | :--- | :--- | :--- |
 | **ML Ensemble** | HistGB + RF | HistGB + RF + ExtraTreesClassifier + LogisticRegression meta-learner stacking |
 | **ML Signal Conversion** | Linear clip `(p - 0.5) / 0.25` | Tanh-based smooth calibration `tanh(raw * 0.9)` |
@@ -163,6 +163,11 @@ An intense ENSO warm phase (Super El Nino, $\text{ONI} \ge +2.0^\circ\text{C}$) 
 | **Vol Regime Conditioning** | None | Vol regime dampener scales all factors 0.5–1.0× during spikes |
 | **Spread Trading** | Z-score only | + Corn velocity confirmation for directional entry |
 | **Dashboard Telemetry (v2.1)** | 5 Research Tabs | 7-factor radar, Kelly/IC backtest plots (`KELLY <GO>`, `IC <GO>`), 7 Research Tabs |
+| **Live Public Data (v2.2)** | Synthetic Drought / Static KPIs | Live USDM Drought API, NOAA PSL ONI parser, USDA AMS Boxed Beef & FRED CPI with parquet fallback |
+| **Portfolio Backtester (v2.2)** | Single-symbol only | Multi-asset `run_portfolio_backtest()` (`LE+GF+ZC+HE`), bi-monthly CME roll friction, Kelly sizing toggle & HTML/CSV exports |
+| **ML Ops & Calibration (v2.2)** | In-memory only | `joblib`/pickle artifact persistence, OOS ROC-AUC/Brier reliability curve & horizon sensitivity sweeps |
+| **Hedging & Supply Alpha (v2.2)** | Futures only | Black-76 futures options pricer, USDA LRP floor & collar payoff engine (`[08]`), supply-chain alpha conditioning |
+| **Execution & Alerts (v2.2)** | Static keys / JSON only | Interactive `CMD>` terminal & quick-jump keys, `BovineAlertEngine` webhooks, margin utilization & `IBKRExecutionAdapter` |
 
 ---
 
@@ -184,16 +189,17 @@ The Streamlit web interface (`ui/app.py`) adheres strictly to Bloomberg Terminal
 6. **Execution Dispatch, Blotter & News Wire:** `OMON <GO>` (with Half-Kelly sizing edge), `BLOT <GO>`, and `NEWS <GO>`.
 
 ### Additional Dedicated Workstations
-* **`02 // STRATEGY BACKTESTER`**: Interactive event-driven futures backtesting engine with point multipliers, tick slippage, dynamic ATR stops, Half-Kelly sizing dynamics (`KELLY <GO>`), rolling 6-month Information Coefficient (`IC <GO>`) time series, and optional Dynamic IC Re-weighting mode.
-* **`03 // FACTOR RESEARCH`**: Seven deep-dive quantitative research panes:
+* **`02 // STRATEGY BACKTESTER`**: Interactive event-driven single-asset and multi-asset portfolio (`LE+GF+ZC+HE`) futures backtesting engine with point multipliers, tick slippage, bi-monthly CME roll friction, dynamic ATR stops, Half-Kelly sizing toggle & dynamics (`KELLY <GO>`), rolling 6-month Information Coefficient (`IC <GO>`), Dynamic IC Re-weighting, Supply-Chain Alpha conditioning, and HTML/CSV report downloads.
+* **`03 // FACTOR RESEARCH`**: Eight deep-dive quantitative research panes:
   1. `[01] CATTLE CRUSH SPREAD`: Feedlot gross margin ($/head) with regime parity (1.35 neutral, 1.42 Super El Niño).
   2. `[02] CFTC COT POSITIONING`: Commercial hedgers vs managed money net contracts and 3-year percentile index.
   3. `[03] BIOLOGICAL SEASONALITY`: Monthly excess return profile (%) for Live Cattle and Feeder Cattle.
   4. `[04] DROUGHT & MACRO DXY`: US Plains Cattle Pasture Drought Severity Index (0–100) and DXY elasticity.
   5. `[05] ENSO ONI CLIMATOLOGY`: NOAA ONI SST Anomaly historical curve and 5-channel transmission matrix.
   6. `[06] CORN VELOCITY SPREAD (v2.0)`: Cross-asset corn price momentum (20d/60d) as leading feedlot margin indicator and parity equilibrium bands.
-  7. `[07] ML ENSEMBLE ARCHITECTURE (v2.0)`: Three-layer stacked meta-pipeline (HistGB + RF + ExtraTrees → LogisticRegression), top 12 feature importance ranking, and smooth tanh signal calibration.
-* **`04 // PAPER PORTFOLIO`**: Persistent simulated portfolio accounting engine.
+  7. `[07] ML ENSEMBLE ARCHITECTURE (v2.0)`: Three-layer stacked meta-pipeline (HistGB + RF + ExtraTrees → LogisticRegression), live persisted artifact OOS accuracy/ROC-AUC/Brier diagnostics, reliability calibration curve, and horizon sensitivity sweep.
+  8. `[08] OPTIONS & LRP HEDGE (v2.2)`: Black-76 CME futures options pricer, analytical Greeks, implied volatility solver, and USDA LRP subsidized floor vs. zero-cost collar payoff curves.
+* **`04 // PAPER PORTFOLIO`**: Persistent simulated portfolio accounting engine with multi-asset margin utilization, broker adapter status, CSV blotter export, and alert audit log (`ALERT <GO>`).
 * **`05 // CME SPECS & ARCH`**: Exchange contract specifications matrix and 100% free data pipeline architecture.
 * **`06 // GLOBAL SUPPLY CHAIN & AIS`**: Global physical bovine intelligence, maritime tracking, and industry economics desk (`ui/supply_chain_view.py`).
 
@@ -238,6 +244,9 @@ python main.py --mode backtest --symbol LE=F --strategy spread_trading --enso su
 
 # Fast backtest disabling ML walk-forward loop
 python main.py --mode backtest --symbol LE=F --no-ml
+
+# Multi-asset portfolio backtest with Half-Kelly sizing, CME roll friction & supply-chain conditioning
+python main.py --mode backtest --portfolio --kelly --roll --supply-chain --no-ml
 ```
 
 ### 4. Bloomberg Terminal Web Dashboard
@@ -290,7 +299,7 @@ moo/
 ├── config.py                     # CME specs, global country profiles, vessel fleet & cost benchmarks
 ├── main.py                       # CLI orchestrator and command dispatcher
 ├── requirements.txt              # 100% free open-source dependencies (incl. pyarrow)
-├── README.md                     # System overview and quickstart guide (v2.1)
+├── README.md                     # System overview and quickstart guide (v2.2)
 ├── CONTEXT.md                    # Complete technical context, math, and domain manual
 ├── DASHBOARD_COMMANDS.md         # Terminal dashboard lifecycle and execution control guide
 ├── data_cache/                   # Local parquet/pickle cache and simulated portfolio state
@@ -318,23 +327,26 @@ moo/
 │   └── industry_costs.py         # Marine insurance, livestock charter, feedlot COG & packer margins
 ├── models/
 │   ├── __init__.py
-│   ├── ml_predictor.py           # Stacked Ensemble ML: HistGB + RF + ET + meta-LR (v2.0)
-│   └── strategy.py               # Directional & Spread trading with Kelly sizing & alpha filter (v2.0)
+│   ├── ml_predictor.py           # Stacked Ensemble ML: HistGB + RF + ET + meta-LR, persistence & calibration
+│   ├── options_lrp.py            # Black-76 CME futures options pricer & USDA LRP/collar hedging engine
+│   └── strategy.py               # Directional & Spread trading with Kelly sizing, alpha filter & supply-chain mod
 ├── execution/
 │   ├── __init__.py
-│   ├── risk_manager.py           # Volatility targeting, ATR stops, and DD circuit breakers
+│   ├── alerts.py                 # Signal & drawdown circuit-breaker alert engine with webhook dispatch
+│   ├── broker_adapter.py         # Execution adapter interface (Local Paper Sim + optional IBKR TWS)
+│   ├── risk_manager.py           # Volatility targeting, Kelly scaling, margin checks, ATR stops & circuit breakers
 │   └── paper_trader.py           # Live signal scanner & paper trading portfolio engine
 ├── backtest/
 │   ├── __init__.py
-│   ├── backtester.py             # Event-driven futures simulation with realistic point values
-│   └── metrics.py                # Institutional tear-sheet metrics & monthly returns matrix
+│   ├── backtester.py             # Single-asset & multi-asset portfolio simulator with CME roll friction
+│   └── metrics.py                # Institutional tear-sheet metrics, monthly matrix & HTML/CSV exporters
 ├── ui/
 │   ├── __init__.py
 │   ├── app.py                    # Bloomberg Terminal UI with Live CME Feeds & Responsive Engine
 │   └── supply_chain_view.py      # Workstation 06 UI (Breed map, S&D, Sankey, AIS, Costs, News)
 └── tests/
     ├── __init__.py
-    ├── test_all.py               # Comprehensive unit & integration test suite (12 tests)
+    ├── test_all.py               # Comprehensive unit & integration test suite (17 tests)
     └── smoke_test.py             # v2.0 quick smoke test for model pipeline validation
 ```
 

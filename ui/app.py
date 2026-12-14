@@ -23,6 +23,7 @@ from config import (
     GLOBAL_CATTLE_PRODUCERS, LIVESTOCK_CARRIER_FLEET, INDUSTRY_COST_CONFIG, NEWS_WIRE_CONFIG
 )
 from data.data_loader import UnifiedDataLoader
+from data.macro_fetcher import MacroDataFetcher
 from data.global_production import GlobalBovineProductionEngine, BREED_TAXONOMY
 from data.supply_demand import GlobalSupplyDemandEngine
 from data.trade_flows import GlobalBovineTradeFlowsEngine
@@ -34,8 +35,13 @@ from factors.technical import BovineTechnicalFactors
 from factors.macro_weather import MacroWeatherFactor
 from factors.industry_costs import BovineIndustryCostEngine
 from models.strategy import BovineQuantitativeStrategy
+from models.ml_predictor import BovineMLAlphaModel
+from models.options_lrp import Black76OptionPricer
 from backtest.backtester import BovineBacktester
+from backtest.metrics import PerformanceMetrics
 from execution.paper_trader import BovinePaperTrader
+from execution.risk_manager import BovineRiskManager
+from execution.alerts import BovineAlertEngine
 
 
 # Set Streamlit Page Configuration
@@ -627,16 +633,46 @@ st.sidebar.markdown(
     unsafe_allow_html=True
 )
 
+WORKSPACES = [
+    "01 // LIVE COCKPIT",
+    "02 // STRATEGY BACKTESTER",
+    "03 // FACTOR RESEARCH",
+    "04 // PAPER PORTFOLIO",
+    "05 // CME SPECS & ARCH",
+    "06 // GLOBAL SUPPLY CHAIN & AIS"
+]
+
+if "nav_workspace" not in st.session_state:
+    st.session_state["nav_workspace"] = "01 // LIVE COCKPIT"
+
+cmd_input = st.sidebar.text_input(
+    "CMD> TERMINAL GO",
+    value="",
+    placeholder="e.g. BTST, ANR, PORT, DES, SUPP, LE, GF",
+    help="Type Bloomberg shortcut (BQ, BTST, ANR, PORT, DES, SUPP, LE, GF) and press Enter"
+).strip().upper()
+if cmd_input:
+    if any(k in cmd_input for k in ("BTST", "BACKTEST")):
+        st.session_state["nav_workspace"] = "02 // STRATEGY BACKTESTER"
+    elif any(k in cmd_input for k in ("ANR", "FACTOR", "ML", "OPT", "LRP")):
+        st.session_state["nav_workspace"] = "03 // FACTOR RESEARCH"
+    elif any(k in cmd_input for k in ("PORT", "BLOT", "POS")):
+        st.session_state["nav_workspace"] = "04 // PAPER PORTFOLIO"
+    elif any(k in cmd_input for k in ("DES", "SPEC", "ARCH")):
+        st.session_state["nav_workspace"] = "05 // CME SPECS & ARCH"
+    elif any(k in cmd_input for k in ("SUPP", "AIS", "SHIP", "NEWS")):
+        st.session_state["nav_workspace"] = "06 // GLOBAL SUPPLY CHAIN & AIS"
+    elif any(k in cmd_input for k in ("BQ", "COCKPIT", "LIVE", "CRUSH", "OMON")):
+        st.session_state["nav_workspace"] = "01 // LIVE COCKPIT"
+    if "GF" in cmd_input:
+        st.session_state["focus_symbol"] = "GF=F (Feeder Cattle Futures)"
+    elif "LE" in cmd_input:
+        st.session_state["focus_symbol"] = "LE=F (Live Cattle Futures)"
+
 app_mode = st.sidebar.radio(
     "FUNCTION DIRECTORY",
-    [
-        "01 // LIVE COCKPIT",
-        "02 // STRATEGY BACKTESTER",
-        "03 // FACTOR RESEARCH",
-        "04 // PAPER PORTFOLIO",
-        "05 // CME SPECS & ARCH",
-        "06 // GLOBAL SUPPLY CHAIN & AIS"
-    ]
+    WORKSPACES,
+    key="nav_workspace"
 )
 
 st.sidebar.markdown("---")
@@ -825,17 +861,57 @@ if app_mode == "01 // LIVE COCKPIT":
     bbg_section_title("GLOBAL MULTI-COMMODITY QUOTE BOARD [BQ <GO>]")
     st.dataframe(ticker_df, hide_index=True, width="stretch")
 
+    # Interactive Quick-Jump Function Keys
+    qk_cols = st.columns(6)
+    if qk_cols[0].button("[F2] COCKPIT // BQ", width="stretch"):
+        st.session_state["nav_workspace"] = "01 // LIVE COCKPIT"
+        st.rerun()
+    if qk_cols[1].button("[F3] RESEARCH // ANR", width="stretch"):
+        st.session_state["nav_workspace"] = "03 // FACTOR RESEARCH"
+        st.rerun()
+    if qk_cols[2].button("[F5] BACKTEST // BTST", width="stretch"):
+        st.session_state["nav_workspace"] = "02 // STRATEGY BACKTESTER"
+        st.rerun()
+    if qk_cols[3].button("[F7] PORTFOLIO // PORT", width="stretch"):
+        st.session_state["nav_workspace"] = "04 // PAPER PORTFOLIO"
+        st.rerun()
+    if qk_cols[4].button("[F9] SPECS // DES", width="stretch"):
+        st.session_state["nav_workspace"] = "05 // CME SPECS & ARCH"
+        st.rerun()
+    if qk_cols[5].button("[F11] SUPPLY // SUPP", width="stretch"):
+        st.session_state["nav_workspace"] = "06 // GLOBAL SUPPLY CHAIN & AIS"
+        st.rerun()
+
     # Macro Climatology & USDA Fundamental Telemetry Strip (AGRI DES <GO>)
     bbg_section_title("MACRO CLIMATOLOGY & USDA FUNDAMENTAL TELEMETRY STRIP [AGRI DES <GO>]")
+    macro_fetcher_ui = MacroDataFetcher()
+    usda_tel = macro_fetcher_ui.fetch_usda_market_telemetry(use_live=use_live_feed)
+    enso_df_ui = market_data.get("ENSO", pd.DataFrame())
+    drought_df_ui = market_data.get("DROUGHT", pd.DataFrame())
+    dxy_df_ui = market_data.get("DX-Y.NYB", pd.DataFrame())
+
+    oni_latest = float(enso_df_ui["ONI"].iloc[-1]) if not enso_df_ui.empty and "ONI" in enso_df_ui.columns else 2.30
+    oni_phase = str(enso_df_ui["Phase"].iloc[-1]).replace("_", " ") if not enso_df_ui.empty and "Phase" in enso_df_ui.columns else "SUPER EL NINO"
+    drought_latest = float(drought_df_ui["DroughtIndex"].iloc[-1]) if not drought_df_ui.empty and "DroughtIndex" in drought_df_ui.columns else 48.2
+    dxy_latest = float(dxy_df_ui["Close"].iloc[-1]) if not dxy_df_ui.empty else 103.45
+    dxy_chg = ((dxy_latest / float(dxy_df_ui["Close"].iloc[-2])) - 1.0) * 100.0 if len(dxy_df_ui) > 1 else -0.35
+
+    live_px_ui = float(live_df["Close"].iloc[-1]) if not live_df.empty else 188.50
+    packer_ui = BovineIndustryCostEngine().calculate_meat_packer_margin(
+        live_cattle_price_cwt=live_px_ui,
+        boxed_beef_cutout_cwt=usda_tel["boxed_beef_choice"],
+    )
+    packer_margin_val = float(packer_ui["net_packer_margin_usd_per_head"])
+
     kpi_items = [
-        {"caption": "ENSO ONI 3.4", "val": "+2.30 C", "color": "#ff9900", "sub": "SUPER EL NINO"},
-        {"caption": "PLAINS DROUGHT", "val": "48.2", "color": "#00ff66", "sub": "SUB-NORMAL / RAIN"},
-        {"caption": "FEEDLOT PLACE", "val": "-4.2% YoY", "color": "#ff3b30", "sub": "TIGHTENING FEED"},
-        {"caption": "BEEF COW HERD", "val": "28.2M HD", "color": "#ff9900", "sub": "63-YR SUPER CYCLE"},
-        {"caption": "BOXED BEEF CH", "val": "$314.50", "color": "#00ff66", "sub": "+$2.85 / cwt"},
-        {"caption": "CH / SEL SPREAD", "val": "$24.20", "color": "#00e5ff", "sub": "GRADE PREMIUM"},
-        {"caption": "PACKER MARGIN", "val": "+$118.50", "color": "#00ff66", "sub": "+$12.40 / HEAD"},
-        {"caption": "DXY DOLLAR", "val": "103.45", "color": "#d1d4dc", "sub": "-0.35% EXP BULL"},
+        {"caption": "ENSO ONI 3.4", "val": f"{oni_latest:+.2f} C", "color": "#ff9900" if oni_latest >= 0.5 else "#00e5ff", "sub": oni_phase},
+        {"caption": "PLAINS DROUGHT", "val": f"{drought_latest:.1f}", "color": "#ff3b30" if drought_latest >= 60 else "#00ff66", "sub": "SEVERE STRESS" if drought_latest >= 60 else "NORMAL / MOIST"},
+        {"caption": "FEEDLOT PLACE", "val": f"{usda_tel['feedlot_placements_yoy']:+.1f}% YoY", "color": "#ff3b30", "sub": "TIGHTENING FEED"},
+        {"caption": "BEEF COW HERD", "val": f"{usda_tel['beef_cow_herd_m']:.1f}M HD", "color": "#ff9900", "sub": "63-YR SUPER CYCLE"},
+        {"caption": "BOXED BEEF CH", "val": f"${usda_tel['boxed_beef_choice']:.2f}", "color": "#00ff66", "sub": usda_tel["source_status"]},
+        {"caption": "CH / SEL SPREAD", "val": f"${usda_tel['choice_select_spread']:.2f}", "color": "#00e5ff", "sub": "GRADE PREMIUM"},
+        {"caption": "PACKER MARGIN", "val": f"${packer_margin_val:+.2f}", "color": "#00ff66" if packer_margin_val >= 0 else "#ff3b30", "sub": "USD / HEAD"},
+        {"caption": "DXY DOLLAR", "val": f"{dxy_latest:.2f}", "color": "#d1d4dc", "sub": f"{dxy_chg:+.2f}% DAILY"},
     ]
     kpi_html = "<div class='bbg-kpi-grid'>" + "".join([
         f"<div class='bbg-kpi-card'>"
@@ -865,7 +941,8 @@ if app_mode == "01 // LIVE COCKPIT":
     with top_ctrl_l:
         target_sym = st.selectbox(
             "TARGET ASSET FOCUS [DES <GO>]",
-            ["LE=F (Live Cattle Futures)", "GF=F (Feeder Cattle Futures)"]
+            ["LE=F (Live Cattle Futures)", "GF=F (Feeder Cattle Futures)"],
+            key="focus_symbol"
         )
         sym_code = "LE=F" if "LE" in target_sym else "GF=F"
         df_target = market_data[sym_code]
@@ -1462,6 +1539,12 @@ elif app_mode == "02 // STRATEGY BACKTESTER":
     enable_ml_bt = col4.checkbox("Enable Walk-Forward ML Alpha (v2.0)", value=True)
     use_ic_bt = col4.checkbox("Dynamic IC Re-weighting (v2.0)", value=False)
 
+    opt_c1, opt_c2, opt_c3, opt_c4 = st.columns(4)
+    portfolio_bt = opt_c1.checkbox("Multi-Asset Portfolio (LE+GF+ZC+HE)", value=False)
+    use_kelly_bt = opt_c2.checkbox("Half-Kelly Position Sizing", value=False)
+    apply_roll_bt = opt_c3.checkbox("Apply CME Bi-Monthly Roll Friction", value=True)
+    use_sc_bt = opt_c4.checkbox("Supply-Chain Alpha Conditioning", value=False)
+
     if st.button("EXECUTE HISTORICAL BACKTEST [RUN // F5]", width="stretch"):
         with st.spinner("Executing event-driven multi-factor simulation..."):
             strategy = BovineQuantitativeStrategy(
@@ -1469,18 +1552,42 @@ elif app_mode == "02 // STRATEGY BACKTESTER":
                 enable_ml=enable_ml_bt,
                 mode=mode_str,
                 enso_regime=active_enso_regime,
-                use_ic_weighting=use_ic_bt
+                use_ic_weighting=use_ic_bt,
+                use_supply_chain_modifier=use_sc_bt,
             )
-            signals_df = strategy.generate_signals(market_data, target_asset=sym_code)
             backtester = BovineBacktester(initial_capital=init_capital)
-            bt_results = backtester.run_backtest(market_data, signals_df, target_symbol=sym_code)
+            if portfolio_bt:
+                port_syms = [s for s in ["LE=F", "GF=F", "ZC=F", "HE=F"] if s in market_data]
+                sigs_map = {s: strategy.generate_signals(market_data, target_asset=s) for s in port_syms}
+                signals_df = sigs_map.get(sym_code, next(iter(sigs_map.values())))
+                bt_results = backtester.run_portfolio_backtest(
+                    market_data,
+                    sigs_map,
+                    use_kelly_sizing=use_kelly_bt,
+                    apply_roll_yield=apply_roll_bt,
+                )
+                bt_label = "MULTI-ASSET PORTFOLIO (LE+GF+ZC+HE)"
+            else:
+                signals_df = strategy.generate_signals(market_data, target_asset=sym_code)
+                bt_results = backtester.run_backtest(
+                    market_data,
+                    signals_df,
+                    target_symbol=sym_code,
+                    use_kelly_sizing=use_kelly_bt,
+                    apply_roll_yield=apply_roll_bt,
+                )
+                bt_label = COMMODITY_SPECS[sym_code].name.upper()
 
             eq_df = bt_results["equity_curve"]
             metrics = bt_results["metrics"]
             monthly = bt_results["monthly_table"]
             trades = bt_results["trades_df"]
+            roll_info = bt_results.get("roll_summary", {})
 
-            st.success("[SIMULATION COMPLETE] Multi-factor tear sheet computed successfully.")
+            st.success(
+                f"[SIMULATION COMPLETE] {bt_label} | Roll Events: {roll_info.get('roll_events', 0)} "
+                f"(${roll_info.get('total_roll_cost_usd', 0.0):,.2f} roll cost)"
+            )
 
             # Performance Tear-Sheet Metrics Grid
             bt_metric_cards = [
@@ -1578,8 +1685,23 @@ elif app_mode == "02 // STRATEGY BACKTESTER":
                     except Exception:
                         st.dataframe(monthly, width="stretch")
 
-            # Trade Execution Audit Log
-            bbg_section_title("EXECUTED TRADE JOURNAL AUDIT LOG")
+            # Trade Execution Audit Log & Exports
+            bbg_section_title("EXECUTED TRADE JOURNAL AUDIT LOG & REPORT EXPORTS")
+            exp_c1, exp_c2 = st.columns(2)
+            exp_c1.download_button(
+                "DOWNLOAD TEAR SHEET (HTML)",
+                data=PerformanceMetrics.export_tear_sheet_html(metrics, monthly, trades, symbol=bt_label),
+                file_name=f"moo_tear_sheet_{sym_code.replace('=', '_')}.html",
+                mime="text/html",
+                width="stretch",
+            )
+            exp_c2.download_button(
+                "DOWNLOAD TRADE AUDIT LOG (CSV)",
+                data=PerformanceMetrics.export_trades_csv(trades),
+                file_name=f"moo_trades_{sym_code.replace('=', '_')}.csv",
+                mime="text/csv",
+                width="stretch",
+            )
             if not trades.empty:
                 st.dataframe(trades.tail(50), width="stretch")
 
@@ -1591,14 +1713,15 @@ elif app_mode == "03 // FACTOR RESEARCH":
     bbg_header("03 // QUANTITATIVE FACTOR RESEARCH & MICROSTRUCTURE [ANR <GO>]", cmd="FUNCTION: FACTOR DEEP DIVES", status="ANR: READY")
     st.caption("Mathematical validation of Cattle Crush spread, CFTC COT smart money positioning, biological seasonality, and drought.")
 
-    f_tab1, f_tab2, f_tab3, f_tab4, f_tab5, f_tab6, f_tab7 = st.tabs([
+    f_tab1, f_tab2, f_tab3, f_tab4, f_tab5, f_tab6, f_tab7, f_tab8 = st.tabs([
         "[01] CATTLE CRUSH SPREAD",
         "[02] CFTC COT POSITIONING",
         "[03] BIOLOGICAL SEASONALITY",
         "[04] DROUGHT & MACRO DXY",
         "[05] ENSO ONI CLIMATOLOGY",
         "[06] CORN VELOCITY SPREAD (v2.0)",
-        "[07] ML ENSEMBLE ARCHITECTURE (v2.0)"
+        "[07] ML ENSEMBLE ARCHITECTURE (v2.0)",
+        "[08] OPTIONS & LRP HEDGE"
     ])
 
     with f_tab1:
@@ -1761,41 +1884,119 @@ elif app_mode == "03 // FACTOR RESEARCH":
         st.dataframe(pd.DataFrame(corn_regime_table), width="stretch")
 
     with f_tab7:
-        bbg_section_title("STACKED ENSEMBLE ML ARCHITECTURE & FEATURE IMPORTANCE (v2.0)")
+        bbg_section_title("STACKED ENSEMBLE ML ARCHITECTURE, LIVE DIAGNOSTICS & CALIBRATION (v2.0)")
         st.markdown("""
         **v2.0 Three-Layer Meta-Learner Pipeline:**
-        1. **Level-0 Base Learners:** HistGradientBoostingClassifier (fast tree booster) + RandomForestClassifier + ExtraTreesClassifier (decorrelated extreme trees).
-        2. **Level-1 Stacking Meta-Learner:** LogisticRegression trained on out-of-fold probability vectors $[p_1, p_2, p_3]$ to optimize ensemble weights.
-        3. **Dynamic OOS Accuracy Weighting:** Base model blend weights adjust dynamically according to out-of-sample accuracy on recent walk-forward folds.
-        4. **Smooth Calibration:** Probabilities mapped to $[-1.0, +1.0]$ using a smooth $\\tanh$ transform:
-           $$\\text{Signal}_t = \\tanh\\left(0.9 \\times \\frac{p_t - 0.5}{0.25}\\right)$$
+        1. **Level-0 Base Learners:** HistGradientBoostingClassifier + RandomForestClassifier + ExtraTreesClassifier.
+        2. **Level-1 Stacking Meta-Learner:** LogisticRegression trained on out-of-fold probability vectors $[p_1, p_2, p_3]$.
+        3. **Dynamic OOS Accuracy Weighting & Smooth `tanh` Calibration:** $\\text{Signal}_t = \\tanh\\left(0.9 \\times \\frac{p_t - 0.5}{0.25}\\right)$.
         """)
 
-        feature_importance_data = [
-            {"Feature": "vol_regime (vol10/vol60)", "Category": "Volatility State", "Gini Importance": 0.118, "Description": "Short vs long-term volatility ratio identifying turbulence"},
-            {"Feature": "crush_margin_z60", "Category": "Crush Spread", "Gini Importance": 0.104, "Description": "60-day rolling z-score of gross feedlot margin"},
-            {"Feature": "macd_hist_norm", "Category": "Technical Momentum", "Gini Importance": 0.095, "Description": "12/26/9 MACD histogram normalized by 60d rolling std"},
-            {"Feature": "ret_5d", "Category": "Price Action", "Gini Importance": 0.089, "Description": "5-day trailing price return"},
-            {"Feature": "bollinger_pct_b", "Category": "Technical Band", "Gini Importance": 0.082, "Description": "Location of close within 20-day 2-sigma Bollinger Bands"},
-            {"Feature": "crush_x_macro", "Category": "Interaction", "Gini Importance": 0.076, "Description": "Interaction term: Cattle crush margin * US drought severity"},
-            {"Feature": "corn_velocity_delta5", "Category": "Feed Momentum", "Gini Importance": 0.071, "Description": "5-day delta of corn velocity factor"},
-            {"Feature": "ret_20d", "Category": "Price Action", "Gini Importance": 0.068, "Description": "20-day trailing price return"},
-            {"Feature": "cot_sentiment_z60", "Category": "Microstructure", "Gini Importance": 0.063, "Description": "60-day rolling z-score of CFTC commercial net position"},
-            {"Feature": "vol_weighted_ret5", "Category": "Volume Momentum", "Gini Importance": 0.059, "Description": "5-day price return weighted by volume expansion ratio"},
-            {"Feature": "month_sin / month_cos", "Category": "Seasonality", "Gini Importance": 0.052, "Description": "Cyclical month harmonic encoding for biological cycles"},
-            {"Feature": "pct_from_20d_high", "Category": "Breakout Proximity", "Gini Importance": 0.048, "Description": "Distance from 20-day high channel"},
-        ]
-        df_fi = pd.DataFrame(feature_importance_data)
+        ml_sym = st.selectbox("ML Artifact Target", ["LE=F", "GF=F"], key="ml_tab_sym")
+        ml_col_a, ml_col_b = st.columns(2)
+        if ml_col_a.button("TRAIN & PERSIST ML ENSEMBLE NOW", width="stretch"):
+            with st.spinner("Running walk-forward ensemble training & calibration..."):
+                eng_ml = BovineFactorEngine(enso_regime=active_enso_regime)
+                f_ml = eng_ml.compute_all_factors(market_data, target_asset=ml_sym, enso_regime=active_enso_regime)
+                m_ml = BovineMLAlphaModel()
+                feats_ml, tgt_ml = m_ml.build_features(market_data[ml_sym], f_ml)
+                m_ml.walk_forward_train_predict(feats_ml, tgt_ml)
+                saved_ml_path = m_ml.save_artifact(symbol=ml_sym)
+                st.success(f"Saved ML artifact to {saved_ml_path}")
 
-        fig_fi = px.bar(
-            df_fi, x="Gini Importance", y="Feature", orientation="h",
-            color="Category", color_discrete_sequence=["#ff9900", "#00e5ff", "#00ff66", "#e056fd", "#f9ca24", "#f0932b", "#606575"]
+        loaded_ml = BovineMLAlphaModel.load_artifact(symbol=ml_sym)
+        if loaded_ml is not None and loaded_ml.feature_importances:
+            rep_ml = loaded_ml.get_signal_quality_report()
+            m1, m2, m3, m4 = st.columns(4)
+            m1.metric("OOS Accuracy", f"{rep_ml['mean_oos_accuracy']*100:.1f}%" if not np.isnan(rep_ml["mean_oos_accuracy"]) else "N/A")
+            m2.metric("OOS ROC-AUC", f"{rep_ml['mean_oos_auc']:.3f}" if not np.isnan(rep_ml["mean_oos_auc"]) else "N/A")
+            m3.metric("OOS Brier Score", f"{rep_ml['mean_oos_brier']:.4f}" if not np.isnan(rep_ml["mean_oos_brier"]) else "N/A")
+            m4.metric("Features / Samples", f"{rep_ml['n_features']} / {rep_ml['n_oos_samples']}")
+
+            top_fi = loaded_ml.get_top_features(12)
+            df_fi = pd.DataFrame([
+                {"Feature": k, "Gini Importance": round(v, 4), "Source": "LIVE TRAINED ARTIFACT"}
+                for k, v in top_fi.items()
+            ])
+            fig_fi = px.bar(df_fi, x="Gini Importance", y="Feature", orientation="h", color_discrete_sequence=["#00ff66"])
+            fig_fi.update_layout(yaxis=dict(autorange="reversed"))
+            bbg_plot_theme(fig_fi, title=f"LIVE ML FEATURE IMPORTANCE ({ml_sym}) [ANR <GO>]", height=420)
+            bbg_render_chart(fig_fi)
+
+            cal_df = loaded_ml.get_calibration_curve(n_bins=8)
+            if not cal_df.empty:
+                fig_cal = go.Figure()
+                fig_cal.add_trace(go.Scatter(x=[0, 1], y=[0, 1], mode="lines", line=dict(dash="dash", color="#606575"), name="Perfect Calibration"))
+                fig_cal.add_trace(go.Scatter(x=cal_df["pred_prob"], y=cal_df["realized_freq"], mode="lines+markers", line=dict(color="#ff9900", width=2.5), name="Ensemble OOS"))
+                bbg_plot_theme(fig_cal, title="OUT-OF-SAMPLE PROBABILITY RELIABILITY CURVE", height=320, x_title="PREDICTED PROBABILITY", y_title="REALIZED WIN FREQ")
+                bbg_render_chart(fig_cal)
+        else:
+            st.info("No cached ML artifact found yet. Showing baseline reference importance profile (click 'TRAIN & PERSIST ML ENSEMBLE NOW' above for live OOS diagnostics).")
+            feature_importance_data = [
+                {"Feature": "vol_regime (vol10/vol60)", "Category": "Volatility State", "Gini Importance": 0.118, "Description": "Short vs long-term volatility ratio identifying turbulence"},
+                {"Feature": "crush_margin_z60", "Category": "Crush Spread", "Gini Importance": 0.104, "Description": "60-day rolling z-score of gross feedlot margin"},
+                {"Feature": "macd_hist_norm", "Category": "Technical Momentum", "Gini Importance": 0.095, "Description": "12/26/9 MACD histogram normalized by 60d rolling std"},
+                {"Feature": "ret_5d", "Category": "Price Action", "Gini Importance": 0.089, "Description": "5-day trailing price return"},
+                {"Feature": "bollinger_pct_b", "Category": "Technical Band", "Gini Importance": 0.082, "Description": "Location of close within 20-day 2-sigma Bollinger Bands"},
+                {"Feature": "crush_x_macro", "Category": "Interaction", "Gini Importance": 0.076, "Description": "Interaction term: Cattle crush margin * US drought severity"},
+                {"Feature": "corn_velocity_delta5", "Category": "Feed Momentum", "Gini Importance": 0.071, "Description": "5-day delta of corn velocity factor"},
+                {"Feature": "ret_20d", "Category": "Price Action", "Gini Importance": 0.068, "Description": "20-day trailing price return"},
+                {"Feature": "cot_sentiment_z60", "Category": "Microstructure", "Gini Importance": 0.063, "Description": "60-day rolling z-score of CFTC commercial net position"},
+                {"Feature": "vol_weighted_ret5", "Category": "Volume Momentum", "Gini Importance": 0.059, "Description": "5-day price return weighted by volume expansion ratio"},
+                {"Feature": "month_sin / month_cos", "Category": "Seasonality", "Gini Importance": 0.052, "Description": "Cyclical month harmonic encoding for biological cycles"},
+                {"Feature": "pct_from_20d_high", "Category": "Breakout Proximity", "Gini Importance": 0.048, "Description": "Distance from 20-day high channel"},
+            ]
+            df_fi = pd.DataFrame(feature_importance_data)
+            fig_fi = px.bar(
+                df_fi, x="Gini Importance", y="Feature", orientation="h",
+                color="Category", color_discrete_sequence=["#ff9900", "#00e5ff", "#00ff66", "#e056fd", "#f9ca24", "#f0932b", "#606575"]
+            )
+            fig_fi.update_layout(yaxis=dict(autorange="reversed"))
+            bbg_plot_theme(fig_fi, title="ML FEATURE IMPORTANCE RANKING (REFERENCE TOP 12) [ANR <GO>]", height=440)
+            bbg_render_chart(fig_fi)
+
+        if ml_col_b.button("RUN HORIZON SENSITIVITY SWEEP (3/5/10/20D)", width="stretch"):
+            with st.spinner("Evaluating walk-forward sensitivity across horizons..."):
+                eng_sw = BovineFactorEngine(enso_regime=active_enso_regime)
+                f_sw = eng_sw.compute_all_factors(market_data, target_asset=ml_sym, enso_regime=active_enso_regime)
+                sweep_df = BovineMLAlphaModel.run_horizon_sensitivity_sweep(market_data[ml_sym], f_sw)
+                st.dataframe(sweep_df, hide_index=True, width="stretch")
+
+    with f_tab8:
+        bbg_section_title("BLACK-76 CME OPTIONS & USDA LRP / COLLAR HEDGE ENGINE [OPT <GO>]")
+        opt_sym = st.selectbox("Underlying Contract", ["LE=F", "GF=F"], key="opt_sym_sel")
+        ref_df = market_data.get(opt_sym, live_df)
+        spot_f = float(ref_df["Close"].iloc[-1]) if not ref_df.empty else 188.50
+        gk_vol_opt = float(BovineTechnicalFactors.calculate_garman_klass_vol(ref_df).iloc[-1]) if not ref_df.empty else 0.18
+
+        oc1, oc2, oc3, oc4 = st.columns(4)
+        days_exp = oc1.slider("Days to Expiry", 30, 270, 120, 15)
+        vol_opt = oc2.slider("Implied Volatility", 0.08, 0.45, round(min(max(gk_vol_opt, 0.10), 0.40), 2), 0.01)
+        put_cov = oc3.slider("LRP / Put Floor (% of F)", 0.85, 1.00, 0.95, 0.01)
+        call_cap = oc4.slider("Collar Call Cap (% of F)", 1.02, 1.15, 1.07, 0.01)
+
+        hedge_res = Black76OptionPricer.evaluate_lrp_collar_hedge(
+            futures_price=spot_f,
+            volatility=vol_opt,
+            days_to_expiry=days_exp,
+            put_coverage_pct=put_cov,
+            call_cap_pct=call_cap,
+            symbol=opt_sym,
         )
-        fig_fi.update_layout(yaxis=dict(autorange="reversed"))
-        bbg_plot_theme(fig_fi, title="ML FEATURE IMPORTANCE RANKING (TOP 12 PREDICTORS) [ANR <GO>]", height=440)
-        bbg_render_chart(fig_fi)
+        hc1, hc2, hc3, hc4 = st.columns(4)
+        hc1.metric("Put Floor Strike", f"${hedge_res['put_strike']:.2f}", f"Delta {hedge_res['put_delta']:+.3f}")
+        hc2.metric("Call Cap Strike", f"${hedge_res['call_strike']:.2f}", f"Delta {hedge_res['call_delta']:+.3f}")
+        hc3.metric("LRP Net Cost (35% Sub)", f"${hedge_res['lrp_net_premium_cwt']:.2f}/cwt", f"Gross ${hedge_res['put_premium_cwt']:.2f}")
+        hc4.metric("Collar Net Cost", f"${hedge_res['collar_net_premium_cwt']:+.2f}/cwt", "Put - Call")
 
-        st.dataframe(df_fi, hide_index=True, width="stretch")
+        pay_df = hedge_res["payoff_curve"]
+        fig_opt = go.Figure()
+        fig_opt.add_trace(go.Scatter(x=pay_df["Terminal_Price"], y=pay_df["Unhedged_PnL_cwt"], name="Unhedged Long Steer", line=dict(color="#606575", dash="dot")))
+        fig_opt.add_trace(go.Scatter(x=pay_df["Terminal_Price"], y=pay_df["LRP_Floor_PnL_cwt"], name="USDA LRP Subsidized Floor", line=dict(color="#00ff66", width=2.4)))
+        fig_opt.add_trace(go.Scatter(x=pay_df["Terminal_Price"], y=pay_df["Collar_PnL_cwt"], name="Zero/Low-Cost Collar", line=dict(color="#ff9900", width=2.4)))
+        fig_opt.add_hline(y=0.0, line_dash="dash", line_color="#444b58")
+        bbg_plot_theme(fig_opt, title=f"{opt_sym} FEEDLOT HEDGE PAYOFF PROFILE ($/CWT) [OPT <GO>]", height=420, x_title="TERMINAL FUTURES PRICE ($/CWT)", y_title="HEDGE + SPOT PNL ($/CWT)")
+        bbg_render_chart(fig_opt)
 
 
 # -------------------------------------------------------------------------
@@ -1839,11 +2040,38 @@ elif app_mode == "04 // PAPER PORTFOLIO":
     else:
         st.info("[PORTFOLIO EQUILIBRIUM] No active positions open. Capital is 100% held in cash reserve.")
 
+    bbg_section_title("PORTFOLIO MARGIN UTILIZATION & BROKER ADAPTER STATUS")
+    pos_qtys = {sym: int(p.get("contracts", 0)) for sym, p in port.get("positions", {}).items()}
+    pos_pxs = {
+        sym: float(market_data[sym]["Close"].iloc[-1]) if sym in market_data and not market_data[sym].empty else float(p.get("entry_price", 0.0))
+        for sym, p in port.get("positions", {}).items()
+    }
+    margin_stat = BovineRiskManager(enso_regime=active_enso_regime).calculate_portfolio_margin_status(pos_qtys, pos_pxs, port["equity"])
+    ms1, ms2, ms3, ms4 = st.columns(4)
+    ms1.metric("Broker Adapter", paper_trader.broker.get_account_summary().get("broker", "LOCAL_PAPER_SIM"))
+    ms2.metric("Gross Leverage", f"{margin_stat['gross_leverage']:.2f}x", "Limit 2.50x")
+    ms3.metric("Initial Margin Req", f"${margin_stat['total_initial_margin']:,.2f}", f"{margin_stat['margin_utilization_pct']:.1f}% Util")
+    ms4.metric("Capital Cushion", f"{margin_stat['capital_cushion_pct']:.1f}%")
+
     bbg_section_title("SIMULATED TRADE EXECUTION HISTORY [BLOT <GO>]")
     if port["trade_history"]:
-        st.dataframe(pd.DataFrame(port["trade_history"]).tail(50), width="stretch")
+        hist_df = pd.DataFrame(port["trade_history"])
+        st.download_button(
+            "EXPORT PAPER TRADE BLOTTER (CSV)",
+            data=hist_df.to_csv(index=False),
+            file_name="moo_paper_blotter.csv",
+            mime="text/csv",
+        )
+        st.dataframe(hist_df.tail(50), width="stretch")
     else:
         st.info("[BLOTTER EMPTY] No historical fills recorded in current session blotter.")
+
+    bbg_section_title("RECENT SIGNAL & CIRCUIT BREAKER ALERTS [ALERT <GO>]")
+    recent_alerts = BovineAlertEngine().get_recent_alerts(limit=15)
+    if recent_alerts:
+        st.dataframe(pd.DataFrame(recent_alerts), hide_index=True, width="stretch")
+    else:
+        st.caption("No alerts logged yet. Run a live scan or rebalance to evaluate signal and drawdown thresholds.")
 
 
 # -------------------------------------------------------------------------

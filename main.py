@@ -102,25 +102,66 @@ def run_live_scan(symbols=None, enso="super_elnino"):
         print(f"\n[{sym}] {res['name']}:")
         print(tabulate(f_table, headers=["Factor Name", "Normalized Score"], tablefmt="simple"))
 
+    alerts = trader.alert_engine.evaluate_scan_alerts(scan_results)
+    if alerts:
+        print("\n--- [ALERTS] Risk & Signal Triggers ---")
+        for a in alerts:
+            print(f"    [{a['severity']}] {a['type']} ({a['symbol']}): {a['message']}")
+        if trader.alert_engine.webhook_url:
+            dispatched = trader.alert_engine.dispatch_webhook(alerts)
+            print(f"    Webhook dispatch: {'SENT' if dispatched else 'FAILED'}")
 
-def run_full_backtest(symbol="LE=F", start_date="2018-01-01", mode="directional", capital=100_000.0, enable_ml=True, enso="super_elnino"):
+
+def run_full_backtest(
+    symbol="LE=F",
+    start_date="2018-01-01",
+    mode="directional",
+    capital=100_000.0,
+    enable_ml=True,
+    enso="super_elnino",
+    portfolio_mode=False,
+    use_kelly=False,
+    apply_roll=False,
+    use_supply_chain=False,
+):
     """Runs high-fidelity backtest simulation and outputs institutional tear sheet."""
     print(f"\n[+] Initiating Backtest Simulation:")
-    print(f"    Symbol:         {symbol} ({COMMODITY_SPECS.get(symbol, COMMODITY_SPECS['LE=F']).name})")
+    print(f"    Symbol:         {'PORTFOLIO (LE+GF+ZC+HE)' if portfolio_mode else symbol}")
     print(f"    Mode:           {mode}")
     print(f"    Start Date:     {start_date}")
     print(f"    Initial Capital: ${capital:,.2f}")
-    print(f"    ML Ensemble:    {enable_ml}")
+    print(f"    ML Ensemble:    {enable_ml} | Kelly: {use_kelly} | Roll Friction: {apply_roll} | Supply Chain: {use_supply_chain}")
     print(f"    ENSO Regime:    {enso.upper()}\n")
 
     loader = UnifiedDataLoader()
     market_data = loader.load_dataset(start_date=start_date)
 
-    strategy = BovineQuantitativeStrategy(mode=mode, enable_ml=enable_ml, enso_regime=enso)
-    signals_df = strategy.generate_signals(market_data, target_asset=symbol)
-
+    strategy = BovineQuantitativeStrategy(
+        mode=mode,
+        enable_ml=enable_ml,
+        enso_regime=enso,
+        use_supply_chain_modifier=use_supply_chain,
+    )
     backtester = BovineBacktester(initial_capital=capital)
-    results = backtester.run_backtest(market_data, signals_df, target_symbol=symbol)
+
+    if portfolio_mode:
+        port_syms = [s for s in ["LE=F", "GF=F", "ZC=F", "HE=F"] if s in market_data]
+        sigs_map = {s: strategy.generate_signals(market_data, target_asset=s) for s in port_syms}
+        results = backtester.run_portfolio_backtest(
+            market_data,
+            sigs_map,
+            use_kelly_sizing=use_kelly,
+            apply_roll_yield=apply_roll,
+        )
+    else:
+        signals_df = strategy.generate_signals(market_data, target_asset=symbol)
+        results = backtester.run_backtest(
+            market_data,
+            signals_df,
+            target_symbol=symbol,
+            use_kelly_sizing=use_kelly,
+            apply_roll_yield=apply_roll,
+        )
 
     m = results["metrics"]
     metrics_table = [
@@ -190,6 +231,10 @@ def main():
     parser.add_argument("--strategy", choices=["directional", "spread_trading"], default="directional", help="Strategy mode")
     parser.add_argument("--capital", type=float, default=100000.0, help="Initial capital in USD")
     parser.add_argument("--no-ml", action="store_true", help="Disable ML ensemble in backtest")
+    parser.add_argument("--portfolio", action="store_true", help="Run multi-asset portfolio backtest (LE+GF+ZC+HE)")
+    parser.add_argument("--kelly", action="store_true", help="Enable Half-Kelly conviction position sizing")
+    parser.add_argument("--roll", action="store_true", help="Apply bi-monthly CME futures roll friction")
+    parser.add_argument("--supply-chain", action="store_true", help="Condition composite alpha on supply-chain modifier")
     parser.add_argument(
         "--enso",
         choices=["super_elnino", "elnino", "neutral", "lanina"],
@@ -208,7 +253,11 @@ def main():
             mode=args.strategy,
             capital=args.capital,
             enable_ml=not args.no_ml,
-            enso=args.enso
+            enso=args.enso,
+            portfolio_mode=args.portfolio,
+            use_kelly=args.kelly,
+            apply_roll=args.roll,
+            use_supply_chain=args.supply_chain,
         )
     elif args.mode == "rebalance":
         execute_rebalance(enso=args.enso)
@@ -220,9 +269,17 @@ def main():
         m_data = loader.load_dataset()
         strat = BovineQuantitativeStrategy(enable_ml=True, enso_regime=args.enso)
         signals = strat.generate_signals(m_data, target_asset=args.symbol)
-        print("\n[+] ML Training Complete. Feature Importances:")
-        for feat, imp in strat.ml_model.feature_importances.items():
-            print(f"    * {feat:<20}: {imp*100:.2f}%")
+        saved_path = strat.ml_model.save_artifact(symbol=args.symbol)
+        rep = strat.ml_model.get_signal_quality_report()
+        print(f"\n[+] ML Training Complete & Saved: {saved_path}")
+        print(
+            f"    OOS Accuracy: {rep['mean_oos_accuracy']:.3f} | "
+            f"OOS ROC-AUC: {rep['mean_oos_auc']:.3f} | "
+            f"OOS Brier: {rep['mean_oos_brier']:.4f}"
+        )
+        print("\n    Top Feature Importances:")
+        for feat, imp in strat.ml_model.get_top_features(15).items():
+            print(f"    * {feat:<24}: {imp*100:.2f}%")
 
 
 if __name__ == "__main__":

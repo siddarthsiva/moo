@@ -14,6 +14,8 @@ from config import DATA_DIR, COMMODITY_SPECS, RISK_CONFIG, ENSO_CONFIG
 from data.data_loader import UnifiedDataLoader
 from models.strategy import BovineQuantitativeStrategy
 from execution.risk_manager import BovineRiskManager
+from execution.alerts import BovineAlertEngine
+from execution.broker_adapter import ExecutionBrokerAdapter, LocalPaperBrokerAdapter
 from factors.technical import BovineTechnicalFactors
 from factors.macro_weather import MacroWeatherFactor
 
@@ -25,7 +27,9 @@ class BovinePaperTrader:
         self,
         portfolio_file: str = os.path.join(DATA_DIR, "paper_portfolio.json"),
         initial_capital: float = 100_000.0,
-        enso_regime: Optional[str] = "super_elnino"
+        enso_regime: Optional[str] = "super_elnino",
+        broker_adapter: Optional[ExecutionBrokerAdapter] = None,
+        webhook_url: Optional[str] = None,
     ):
         self.portfolio_file = portfolio_file
         self.initial_capital = initial_capital
@@ -34,6 +38,8 @@ class BovinePaperTrader:
         self.strategy = BovineQuantitativeStrategy(enso_regime=self.enso_regime)
         self.risk_manager = BovineRiskManager(enso_regime=self.enso_regime)
         self.portfolio = self._load_portfolio()
+        self.broker = broker_adapter or LocalPaperBrokerAdapter(self.portfolio)
+        self.alert_engine = BovineAlertEngine(webhook_url=webhook_url)
 
     def _load_portfolio(self) -> Dict[str, Any]:
         """Loads paper trading portfolio state from disk or initializes defaults."""

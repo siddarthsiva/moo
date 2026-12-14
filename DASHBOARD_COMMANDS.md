@@ -1,8 +1,8 @@
-# Project MOO // Dashboard Control Guide — v2.1
+# Project MOO // Dashboard Control Guide — v2.2
 
 This document outlines all commands and procedures to **start up**, **access**, **shut down**, and **troubleshoot** the Bloomberg Terminal-style Streamlit quantitative dashboard (`ui/app.py`).
 
-> **v2.0 Model Note:** The dashboard now runs the upgraded 7-factor alpha engine including the new Corn Velocity factor, MACD/Bollinger Squeeze/CMO technical indicators, and a stacked 3-learner ML ensemble (HistGB + RF + ExtraTrees + meta-LR). Workstation 01 features a 7-factor polar radar decomposition, Workstation 02 includes Half-Kelly sizing dynamics and rolling Information Coefficient (IC) time series with optional Dynamic IC Re-weighting, and Workstation 03 provides 7 quantitative factor deep-dive panes including Corn Velocity and ML Ensemble Feature Importance.
+> **v2.2 Feature Note:** The dashboard now runs the 7-factor alpha engine (incl. Corn Velocity, MACD/Bollinger Squeeze/CMO, stacked 3-learner ML ensemble, and optional supply-chain conditioning), live USDM/NOAA/USDA AMS telemetry fallbacks, an interactive `CMD>` command bar, multi-asset portfolio backtesting with Kelly sizing & CME roll friction, HTML/CSV exports, live ML artifact diagnostics & calibration curves, and Black-76 Options / USDA LRP hedging (`[08] OPTIONS & LRP HEDGE`).
 
 ---
 
@@ -100,9 +100,9 @@ Once started, open any web browser and navigate to:
 
 ### The 6 Bloomberg Terminal Workstations:
 1. **`01 // LIVE COCKPIT`**: Real-time institutional trading desk featuring the 8-asset Quote Board (`BQ <GO>`), Fundamental & ENSO Telemetry Strip (`AGRI DES <GO>`), Multi-Horizon Trend Matrix (`TREND <GO>`), 12 interactive Plotly charts (`GP <GO>`, `CRUSH <GO>`, `CORR <GO>`, `ANR <GO>`, `FWD <GO>`, `VOL <GO>`, `COF <GO>`, `PACK <GO>`, `COT <GO>`, `SPRD <GO>`, `MD <GO>`, `STRESS <GO>`), Risk Telemetry (`MARG <GO>`), Factor Decomposition, Execution Dispatch Ticket (`OMON <GO>`), Order Blotter (`BLOT <GO>`), and Live Bovine News Wire (`NEWS <GO>`).
-2. **`02 // STRATEGY BACKTESTER`**: Event-driven backtester (`BTST <GO>`) simulating Directional Multi-Factor and Feeder/Live Cattle Spread Trading. Includes Walk-Forward ML Alpha (`v2.0`) and Dynamic IC Re-weighting (`v2.0`) toggles, equity curve vs benchmark, underwater drawdowns, Signal Dynamics & Half-Kelly Sizing (`KELLY <GO>`), Rolling 6-Month Information Coefficient (`IC <GO>`), 14 tear-sheet metrics, monthly returns matrix, and trade audit log.
-3. **`03 // FACTOR RESEARCH`**: Seven dedicated research panes (`ANR <GO>`) covering `[01] CATTLE CRUSH SPREAD`, `[02] CFTC COT POSITIONING`, `[03] BIOLOGICAL SEASONALITY`, `[04] DROUGHT & MACRO DXY`, `[05] ENSO ONI CLIMATOLOGY`, `[06] CORN VELOCITY SPREAD (v2.0)`, and `[07] ML ENSEMBLE ARCHITECTURE (v2.0)`.
-4. **`04 // PAPER PORTFOLIO`**: Live simulated portfolio accounting (`PORT <GO>`) tracking cash, equity, open position brackets (`POS <GO>`), and trade execution history (`BLOT <GO>`).
+2. **`02 // STRATEGY BACKTESTER`**: Event-driven backtester (`BTST <GO>`) simulating single-asset Directional, Feeder/Live Cattle Spread Trading, and Multi-Asset Portfolio (`LE+GF+ZC+HE`) modes. Includes Walk-Forward ML Alpha (`v2.0`), Dynamic IC Re-weighting (`v2.0`), Half-Kelly Sizing, CME Bi-Monthly Roll Friction, and Supply-Chain Conditioning toggles, plus Signal Dynamics & Half-Kelly Sizing (`KELLY <GO>`), Rolling 6-Month Information Coefficient (`IC <GO>`), 14 tear-sheet metrics, monthly returns matrix, and HTML/CSV report exports.
+3. **`03 // FACTOR RESEARCH`**: Eight dedicated research panes (`ANR <GO>`) covering `[01] CATTLE CRUSH SPREAD`, `[02] CFTC COT POSITIONING`, `[03] BIOLOGICAL SEASONALITY`, `[04] DROUGHT & MACRO DXY`, `[05] ENSO ONI CLIMATOLOGY`, `[06] CORN VELOCITY SPREAD (v2.0)`, `[07] ML ENSEMBLE ARCHITECTURE (v2.0)` (with live artifact OOS diagnostics & reliability curve), and `[08] OPTIONS & LRP HEDGE` (Black-76 Greeks & USDA LRP/collar payoff curves).
+4. **`04 // PAPER PORTFOLIO`**: Live simulated portfolio accounting (`PORT <GO>`) tracking cash, equity, portfolio margin utilization, broker adapter status, open position brackets (`POS <GO>`), trade execution history (`BLOT <GO>`) with CSV export, and recent signal/drawdown alerts (`ALERT <GO>`).
 5. **`05 // CME SPECS & ARCH`**: Contract specifications matrix (`DES <GO>`) for all 8 instruments, plus architecture documentation for the 100% free data pipeline.
 6. **`06 // GLOBAL SUPPLY CHAIN & AIS`**: Physical commodity, maritime AIS fleet tracking, and industry economics desk (`SUPP <GO>`). Features 6 sub-panes:
    - `01 // BREED & HERD GEOGRAPHY [GEOG]`: Country-by-country breakdown of cattle varieties (Angus, Nelore, Wagyu, Brahman, Carabeef, Charolais, Holstein), herd census, carcass yields, and grain-fed vs pasture ratios on an interactive global map.
@@ -113,7 +113,7 @@ Once started, open any web browser and navigate to:
    - `06 // GLOBAL BOVINE NEWS WIRE [NEWS]`: Real-time agribusiness wire with sentiment classification (bullish/bearish/neutral), market impact ratings (**HIGH** / **MED** / **LOW**), category filters, and live RSS headline streaming.
 
 ### Sidebar Controls & Function Keys:
-- **Workspace Navigation:** Radio selector for the 6 workspaces above.
+- **Interactive `CMD> TERMINAL GO` & Workspace Navigation:** Type terminal commands (`BQ`, `BTST`, `ANR`, `PORT`, `DES`, `SUPP`, `LE`, `GF`) or use the radio selector / `[F2]`–`[F11]` quick-jump buttons for the 6 workspaces above.
 - **Market Data Feed Configuration:**
   - **`Live Yahoo Finance Feeds` (Toggle):** Switches between live real-time continuous futures quotes (CME: `LE=F`, `GF=F`, `HE=F`, `DC=F`; CBOT: `ZC=F`, `ZM=F`; NYMEX: `CL=F`; ICE: `DX-Y.NYB`) and local benchmark data.
   - **`🔄 REFRESH LIVE DATA` (Button):** Force-clears Streamlit data cache (`st.cache_data.clear()`) and immediately pulls the latest market quotes and candles.
@@ -217,7 +217,7 @@ lsof -ti:8501 | xargs kill -9 2>/dev/null; python main.py --mode dashboard
 
 ## 7. Pre-Launch Verification
 
-Before launching the dashboard, you can verify that all 12 quantitative components, factor models, and data pipelines are fully operational:
+Before launching the dashboard, you can verify that all 17 quantitative components, factor models, and data pipelines are fully operational:
 
 ```powershell
 python -m unittest tests/test_all.py

@@ -5,6 +5,7 @@ Tests data loading, factors, ML predictors, risk managers, backtester, and paper
 
 import os
 import sys
+import tempfile
 import unittest
 import numpy as np
 import pandas as pd
@@ -24,8 +25,11 @@ from factors.technical import BovineTechnicalFactors
 from factors.factor_engine import BovineFactorEngine
 from models.ml_predictor import BovineMLAlphaModel
 from models.strategy import BovineQuantitativeStrategy
+from models.options_lrp import Black76OptionPricer
 from execution.risk_manager import BovineRiskManager, PositionRiskState
 from execution.paper_trader import BovinePaperTrader
+from execution.alerts import BovineAlertEngine
+from execution.broker_adapter import LocalPaperBrokerAdapter
 from backtest.backtester import BovineBacktester
 from backtest.metrics import PerformanceMetrics
 
@@ -293,6 +297,113 @@ class TestBovineTradingSystem(unittest.TestCase):
 
         rm_elnino = BovineRiskManager(enso_regime="super_elnino")
         self.assertEqual(rm_elnino.atr_stop_mult, ENSO_CONFIG["atr_stop_loss_mult_elnino"])
+
+    def test_live_macro_fetchers_offline_fallback(self):
+        """Verify US Drought Monitor and USDA market telemetry fallback paths."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            fetcher = MacroDataFetcher(cache_dir=tmpdir)
+            dr = fetcher.fetch_us_drought_monitor(start_date="2020-01-01", end_date="2024-01-01", use_live=False)
+            self.assertIn("DroughtIndex", dr.columns)
+            self.assertTrue((dr["DroughtIndex"] >= 5.0).all() and (dr["DroughtIndex"] <= 95.0).all())
+
+            usda = fetcher.fetch_usda_market_telemetry(use_live=False)
+            self.assertEqual(usda["source_status"], "BENCHMARK")
+            self.assertGreater(usda["boxed_beef_choice"], usda["boxed_beef_select"])
+
+    def test_multi_asset_portfolio_backtest_and_exports(self):
+        """Verify multi-asset portfolio backtest, Kelly sizing, roll friction, and tear-sheet exports."""
+        strat = BovineQuantitativeStrategy(enable_ml=False, use_supply_chain_modifier=True)
+        syms = ["LE=F", "GF=F", "ZC=F", "HE=F"]
+        sigs_map = {s: strat.generate_signals(self.market_data, target_asset=s) for s in syms}
+
+        bt = BovineBacktester(initial_capital=100_000.0)
+        res = bt.run_portfolio_backtest(
+            self.market_data,
+            sigs_map,
+            use_kelly_sizing=True,
+            apply_roll_yield=True,
+        )
+        self.assertIn("gross_leverage", res["equity_curve"].columns)
+        self.assertGreater(res["roll_summary"]["roll_events"], 0)
+        self.assertIn("sharpe_ratio", res["metrics"])
+
+        html = PerformanceMetrics.export_tear_sheet_html(res["metrics"], res["monthly_table"], res["trades_df"], symbol="PORTFOLIO")
+        self.assertIn("PROJECT MOO", html)
+        csv_txt = PerformanceMetrics.export_trades_csv(res["trades_df"])
+        self.assertIn("exit_reason", csv_txt)
+
+    def test_ml_persistence_calibration_and_sweep(self):
+        """Verify ML artifact persistence, OOS calibration curve, and horizon sensitivity sweep."""
+        engine = BovineFactorEngine()
+        factors_df = engine.compute_all_factors(self.market_data, target_asset="LE=F")
+        target_df = self.market_data["LE=F"]
+
+        ml_model = BovineMLAlphaModel(forward_horizon=5, train_window=300)
+        feats, tgt = ml_model.build_features(target_df, factors_df)
+        ml_model.walk_forward_train_predict(feats, tgt, step_size=100)
+
+        rep = ml_model.get_signal_quality_report()
+        self.assertGreater(rep["n_oos_samples"], 0)
+        cal = ml_model.get_calibration_curve(n_bins=5)
+        self.assertFalse(cal.empty)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            saved_path = ml_model.save_artifact(symbol="LE=F", cache_dir=tmpdir)
+            self.assertTrue(os.path.exists(saved_path))
+            reloaded = BovineMLAlphaModel.load_artifact(symbol="LE=F", cache_dir=tmpdir)
+            self.assertIsNotNone(reloaded)
+            self.assertEqual(len(reloaded.feature_importances), len(ml_model.feature_importances))
+
+        sweep_df = BovineMLAlphaModel.run_horizon_sensitivity_sweep(target_df, factors_df, horizons=[5, 10], train_window=300, step_size=150)
+        self.assertEqual(len(sweep_df), 2)
+
+    def test_black76_options_and_lrp_collar(self):
+        """Verify Black-76 pricing, put-call parity, implied vol solver, and LRP/collar payoffs."""
+        F, K, T, r, sigma = 190.0, 190.0, 0.5, 0.04, 0.20
+        call = Black76OptionPricer.price_option(F, K, T, r, sigma, "call", "LE=F")
+        put = Black76OptionPricer.price_option(F, K, T, r, sigma, "put", "LE=F")
+        # At ATM F=K, Black-76 call price equals put price
+        self.assertAlmostEqual(call["price"], put["price"], places=3)
+        self.assertGreater(call["delta"], 0.0)
+        self.assertLess(put["delta"], 0.0)
+
+        iv = Black76OptionPricer.implied_volatility(put["price"], F, K, T, r, "put")
+        self.assertAlmostEqual(iv, sigma, places=2)
+
+        hedge = Black76OptionPricer.evaluate_lrp_collar_hedge(futures_price=190.0, volatility=0.20)
+        self.assertFalse(hedge["payoff_curve"].empty)
+        self.assertGreater(hedge["call_strike"], hedge["put_strike"])
+
+    def test_supply_chain_alpha_alerts_and_broker(self):
+        """Verify supply-chain alpha modifier, alert engine, margin status, and paper broker adapter."""
+        engine = BovineFactorEngine()
+        sc = engine.compute_supply_chain_modifier(live_price=188.5, corn_price_cents_bu=440.0)
+        self.assertGreaterEqual(sc["supply_chain_modifier"], -0.25)
+        self.assertLessEqual(sc["supply_chain_modifier"], 0.25)
+
+        rm = BovineRiskManager()
+        m_stat_ok = rm.calculate_portfolio_margin_status({"LE=F": 1, "GF=F": 1}, {"LE=F": 190.0, "GF=F": 260.0}, 100_000.0)
+        self.assertGreater(m_stat_ok["total_initial_margin"], 0.0)
+        self.assertTrue(m_stat_ok["within_leverage_limit"])
+        m_stat_over = rm.calculate_portfolio_margin_status({"LE=F": 2, "GF=F": 1}, {"LE=F": 190.0, "GF=F": 260.0}, 100_000.0)
+        self.assertFalse(m_stat_over["within_leverage_limit"])
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            alert_engine = BovineAlertEngine(log_file=os.path.join(tmpdir, "alerts.json"))
+            alerts = alert_engine.evaluate_scan_alerts(
+                {"LE=F": {"composite_alpha": 0.45, "kelly_fraction": 0.30, "signal_regime": "STRONG_LONG", "recommended_contracts": 3, "latest_price": 190.0}},
+                current_drawdown=0.09,
+            )
+            types = {a["type"] for a in alerts}
+            self.assertIn("SOFT_DRAWDOWN_LIMIT", types)
+            self.assertIn("STRONG_ALPHA_SIGNAL", types)
+            self.assertIn("KELLY_HIGH_CONVICTION", types)
+            self.assertEqual(len(alert_engine.get_recent_alerts(10)), len(alerts))
+
+        adapter = LocalPaperBrokerAdapter({"cash": 95_000.0, "equity": 100_000.0, "positions": {"LE=F": {"contracts": 1}}})
+        fill = adapter.submit_order("LE=F", target_contracts=3, reference_price=190.0)
+        self.assertEqual(fill["delta"], 2)
+        self.assertEqual(fill["status"], "FILLED")
 
 
 if __name__ == "__main__":

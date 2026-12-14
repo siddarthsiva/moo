@@ -145,3 +145,55 @@ class PerformanceMetrics:
         # Calculate Full Year return
         pivot["Year_Total"] = pivot.apply(lambda row: ((1.0 + row.dropna() / 100.0).prod() - 1.0) * 100.0, axis=1)
         return pivot.round(2)
+
+    @staticmethod
+    def export_trades_csv(trades_df: Optional[pd.DataFrame]) -> str:
+        """Serializes executed trade audit log to CSV string."""
+        if trades_df is None or trades_df.empty:
+            return "entry_date,exit_date,symbol,side,contracts,entry_price,exit_price,pnl,commission,exit_reason\n"
+        return trades_df.to_csv(index=False)
+
+    @staticmethod
+    def export_tear_sheet_html(
+        metrics: Dict[str, Any],
+        monthly_table: Optional[pd.DataFrame] = None,
+        trades_df: Optional[pd.DataFrame] = None,
+        symbol: str = "LE=F",
+    ) -> str:
+        """Generates a self-contained Bloomberg-styled HTML institutional tear-sheet report."""
+        scalar_keys = [
+            ("Initial Capital", f"${metrics.get('initial_capital', 0):,.2f}"),
+            ("Final Equity", f"${metrics.get('final_equity', 0):,.2f}"),
+            ("Total Return", f"{metrics.get('total_return_pct', 0):+.2f}%"),
+            ("CAGR", f"{metrics.get('cagr_pct', 0):+.2f}%"),
+            ("Annual Volatility", f"{metrics.get('annual_volatility_pct', 0):.2f}%"),
+            ("Sharpe Ratio", f"{metrics.get('sharpe_ratio', 0):.2f}"),
+            ("Sortino Ratio", f"{metrics.get('sortino_ratio', 0):.2f}"),
+            ("Calmar Ratio", f"{metrics.get('calmar_ratio', 0):.2f}"),
+            ("Max Drawdown", f"{metrics.get('max_drawdown_pct', 0):.2f}%"),
+            ("Max DD Duration", f"{metrics.get('max_drawdown_duration_days', 0)} days"),
+            ("Total Trades", f"{metrics.get('total_trades', 0)}"),
+            ("Win Rate", f"{metrics.get('win_rate_pct', 0):.1f}%"),
+            ("Profit Factor", f"{metrics.get('profit_factor', 0):.2f}"),
+            ("Avg Trade PnL", f"${metrics.get('avg_trade_pnl', 0):,.2f}"),
+        ]
+        rows_html = "".join(f"<tr><td>{k}</td><td><strong>{v}</strong></td></tr>" for k, v in scalar_keys)
+        monthly_html = monthly_table.to_html(border=0) if (monthly_table is not None and not monthly_table.empty) else "<p>No monthly data.</p>"
+        trades_html = trades_df.tail(50).to_html(index=False, border=0) if (trades_df is not None and not trades_df.empty) else "<p>No executed trades.</p>"
+        return f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Project MOO Tear Sheet - {symbol}</title>
+<style>
+body {{ background:#0a0b0e; color:#e6e8ef; font-family:'Courier New', monospace; padding:24px; }}
+h1, h2 {{ color:#ff9900; border-bottom:1px solid #2b303c; padding-bottom:6px; }}
+table {{ border-collapse:collapse; width:100%; margin:12px 0 24px 0; font-size:13px; }}
+th, td {{ border:1px solid #232834; padding:6px 10px; text-align:left; }}
+th {{ background:#161922; color:#ff9900; }}
+</style></head><body>
+<h1>PROJECT MOO // INSTITUTIONAL BACKTEST TEAR SHEET ({symbol})</h1>
+<h2>Performance Summary</h2>
+<table><tr><th>Metric</th><th>Value</th></tr>{rows_html}</table>
+<h2>Compounded Monthly Returns (%)</h2>
+{monthly_html}
+<h2>Recent Executed Trades (Last 50)</h2>
+{trades_html}
+</body></html>"""

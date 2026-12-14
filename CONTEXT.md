@@ -291,7 +291,7 @@ C:\projects\moo\
 ├── config.py                 # CME contract specifications, crush models, risk parameters, factor weights
 ├── main.py                   # Command-line orchestrator (scan, backtest, rebalance, dashboard, train-ml)
 ├── requirements.txt          # 100% free open-source dependencies (pandas, numpy, scipy, yfinance, pyarrow)
-├── README.md                 # System overview and quickstart guide (v2.1)
+├── README.md                 # System overview and quickstart guide (v2.2)
 ├── CONTEXT.md                # (This file) Complete technical context, math, and domain manual
 ├── DASHBOARD_COMMANDS.md     # Bloomberg terminal dashboard lifecycle and execution control guide
 │
@@ -321,20 +321,23 @@ C:\projects\moo\
 │   ├── factor_engine.py      # 6-base composite alpha, Corn Velocity, rolling IC & vol dampener (v2.0)
 │   └── industry_costs.py     # Marine mortality insurance, charter freight, feedlot COG & packer margins
 │
-├── models/                   # Prediction & Strategy Logic
+├── models/                   # Prediction, Options & Strategy Logic
 │   ├── __init__.py
-│   ├── ml_predictor.py       # Walk-forward 3-layer stacked ML ensemble (HistGB+RF+ET -> meta-LR) (v2.0)
-│   └── strategy.py           # Directional & spread signal engine with Half-Kelly sizing & alpha filter (v2.0)
+│   ├── ml_predictor.py       # Walk-forward 3-layer stacked ML ensemble, persistence & calibration (v2.2)
+│   ├── options_lrp.py        # Black-76 futures options pricer & USDA LRP / collar hedging engine (v2.2)
+│   └── strategy.py           # Directional & spread signal engine with Kelly sizing & supply-chain mod
 │
-├── execution/                # Execution & Risk Control
+├── execution/                # Execution, Alerting & Risk Control
 │   ├── __init__.py
-│   ├── risk_manager.py       # Volatility targeting, dynamic ATR stops, and DD circuit breakers
+│   ├── alerts.py             # Signal & drawdown circuit-breaker alert engine with webhook dispatch
+│   ├── broker_adapter.py     # Uniform broker routing (Local Paper Sim + optional IBKR TWS)
+│   ├── risk_manager.py       # Volatility targeting, Kelly sizing, margin status, ATR stops & breakers
 │   └── paper_trader.py       # Live scanner, simulated order book, and persistent JSON portfolio
 │
 ├── backtest/                 # Simulation Engine
 │   ├── __init__.py
-│   ├── backtester.py         # Event-driven futures backtester with slippage and point values
-│   └── metrics.py            # Institutional tear-sheet metrics and monthly returns heatmap
+│   ├── backtester.py         # Single-asset & multi-asset portfolio simulator with CME roll friction
+│   └── metrics.py            # Institutional tear-sheet metrics, monthly heatmap & HTML/CSV exporters
 │
 ├── ui/                       # User Interface
 │   ├── __init__.py
@@ -343,7 +346,7 @@ C:\projects\moo\
 │
 └── tests/                    # Testing Suite
     ├── __init__.py
-    ├── test_all.py           # Exhaustive unit and integration test suite (12 tests, 100% pass)
+    ├── test_all.py           # Exhaustive unit and integration test suite (17 tests, 100% pass)
     └── smoke_test.py         # v2.0 quick smoke test for strategy & factor pipeline validation
 ```
 
@@ -398,30 +401,32 @@ Comprehensive real-time trading station featuring 19 integrated components:
 
 ### Workspace 2: `02 // STRATEGY BACKTESTER` (`BTST <GO>`)
 Event-driven futures simulation platform providing:
-- Parameter configuration: Symbol selection (`LE=F`, `GF=F`), Strategy mode (Directional Multi-Factor vs Feeder/Live Spread Trading), initial capital, Walk-Forward ML Alpha toggle (`v2.0`), and Dynamic IC Re-weighting toggle (`v2.0`).
+- Parameter configuration: Symbol selection (`LE=F`, `GF=F`), Strategy mode (Directional Multi-Factor vs Feeder/Live Spread Trading), Multi-Asset Portfolio mode (`LE+GF+ZC+HE`), Half-Kelly Sizing toggle, CME Bi-Monthly Roll Friction toggle, Supply-Chain Alpha Conditioning toggle, Walk-Forward ML Alpha toggle (`v2.0`), and Dynamic IC Re-weighting toggle (`v2.0`).
 - Cumulative equity growth curve plotted against Buy & Hold benchmark.
 - Underwater drawdown profile (%) tracking peak-to-trough drawdowns and recovery periods.
 - Signal Dynamics & Half-Kelly Position Sizing Hints (`KELLY <GO>`) dual-pane chart comparing composite alpha, target weight, and rolling Half-Kelly allocation %.
 - Rolling 6-Month Information Coefficient (`IC <GO>`) per-factor Spearman IC time-series plot.
 - 14 institutional tear-sheet performance metrics (CAGR, Annualized Volatility, Sharpe Ratio, Sortino Ratio, Calmar Ratio, Max Drawdown, Max DD Duration, Total Executed Trades, Win Rate, Profit Factor, Average Trade PnL).
 - Compounded Monthly Returns Matrix (%) heatmap table.
-- Executed Trade Journal Audit Log tracking entry/exit timestamps, executed prices, contracts, PnL, commissions, and exit triggers.
+- Executed Trade Journal Audit Log with one-click HTML Tear-Sheet and CSV Trade Log exports.
 
 ### Workspace 3: `03 // FACTOR RESEARCH` (`ANR <GO>`)
-Deep-dive mathematical research panes across 7 dedicated sub-workspaces:
+Deep-dive mathematical research panes across 8 dedicated sub-workspaces:
 1. `[01] CATTLE CRUSH SPREAD`: Feedlot gross margin ($/head) with zero-line boundary and Feeder-to-Live price ratio against regime parity (1.35 neutral, 1.42 Super El Niño).
 2. `[02] CFTC COT POSITIONING`: Commercial hedgers vs managed money net contracts and 3-year commercial percentile index with 80/20 extreme bounds.
 3. `[03] BIOLOGICAL SEASONALITY`: Monthly excess return profile (%) across all 12 calendar months for Live Cattle and Feeder Cattle.
 4. `[04] DROUGHT & MACRO DXY`: US Plains Cattle Pasture Drought Severity Index (0–100) with severe herd liquidation threshold (60) and baseline normal (35).
 5. `[05] ENSO ONI CLIMATOLOGY`: NOAA ONI SST Anomaly historical curve, Feeder Cattle autumn calf run comparison (baseline vs Super El Niño damped curve), and the 5-channel Super El Niño transmission matrix.
 6. `[06] CORN VELOCITY SPREAD (v2.0)`: Cross-asset corn price momentum (20d/60d) leading feedlot margin indicator and corn feed cost regime parity equilibrium table.
-7. `[07] ML ENSEMBLE ARCHITECTURE (v2.0)`: Three-layer stacked meta-pipeline (HistGB + RF + ExtraTrees → LogisticRegression), smooth `tanh` calibration, and top 12 feature importance ranking.
+7. `[07] ML ENSEMBLE ARCHITECTURE (v2.0)`: Three-layer stacked meta-pipeline (HistGB + RF + ExtraTrees → LogisticRegression), live persisted artifact OOS accuracy/ROC-AUC/Brier diagnostics, probability reliability curve, and horizon sensitivity sweep.
+8. `[08] OPTIONS & LRP HEDGE (v2.2)`: Black-76 CME futures options pricer, analytical Greeks, and USDA LRP floor vs. zero-cost collar feedlot margin payoff curves.
 
 ### Workspace 4: `04 // PAPER PORTFOLIO` (`PORT <GO>`)
 Persistent simulated account management engine:
 - Portfolio summary telemetry: Total Portfolio Equity, Available Cash, Open Position Count, Unrealized PnL, Realized PnL, and ROI.
+- Portfolio Margin Utilization & Broker Adapter Status (gross leverage, CME initial margin requirement, capital cushion %).
 - Active Open Positions Blotter (`POS <GO>`) with live market pricing, unrealized PnL, entry timestamp, and dynamic stop-loss/take-profit brackets.
-- Simulated Trade Execution History (`BLOT <GO>`) tracking execution actions, fills, contract quantities, and net realized PnL.
+- Simulated Trade Execution History (`BLOT <GO>`) with CSV blotter export and Recent Signal & Circuit-Breaker Alerts (`ALERT <GO>`).
 
 ### Workspace 5: `05 // CME SPECS & ARCH` (`DES <GO>`)
 Institutional reference guide:
@@ -534,7 +539,12 @@ python tests/smoke_test.py
 10. `test_backtest_simulation`: Verifies event-driven simulation, `kelly_fraction` and `corn_velocity` signal columns, realistic slippage/commissions, tear-sheet metrics, and monthly return heatmaps.
 11. `test_paper_trader_scan_and_execute`: Verifies live multi-asset signal scanning and persistent portfolio ledger updates.
 12. `test_super_elnino_compensation`: Verifies end-to-end Super El Niño climatology compensation (ONI classification, heifer retention alpha boost, autumn calf run damping, and feedlot mud drag).
-13. `tests/smoke_test.py`: Validates end-to-end v2.0/v2.1 `BovineQuantitativeStrategy` signal pipeline (`target_weight`, `kelly_fraction`, `corn_velocity`).
+13. `test_live_macro_fetchers_offline_fallback`: Verifies US Drought Monitor and USDA AMS market telemetry fallback paths.
+14. `test_multi_asset_portfolio_backtest_and_exports`: Verifies multi-asset portfolio backtest (`LE+GF+ZC+HE`), Kelly sizing, roll friction, and HTML/CSV tear-sheet exports.
+15. `test_ml_persistence_calibration_and_sweep`: Verifies `joblib`/pickle artifact save/load, OOS calibration curve, and horizon sensitivity sweeps.
+16. `test_black76_options_and_lrp_collar`: Verifies Black-76 pricing, put-call parity, implied vol solver, and USDA LRP/collar payoff curves.
+17. `test_supply_chain_alpha_alerts_and_broker`: Verifies supply-chain alpha modifier, alert engine, margin status limits, and local paper broker adapter.
+18. `tests/smoke_test.py`: Validates end-to-end v2.0/v2.2 `BovineQuantitativeStrategy` signal pipeline (`target_weight`, `kelly_fraction`, `corn_velocity`).
 
 
 ---
@@ -592,3 +602,12 @@ python tests/smoke_test.py
 | **Backtester 02** | Dynamic IC Re-weighting checkbox, Signal Dynamics & Half-Kelly chart (`KELLY <GO>`), Rolling 6M IC plot (`IC <GO>`) |
 | **Factor Research 03** | Added Tab `[06] CORN VELOCITY SPREAD (v2.0)` and Tab `[07] ML ENSEMBLE ARCHITECTURE (v2.0)` |
 | **CLI & Type Hints** | Live scan prints 7-factor breakdown & Kelly %; fixed `typing.Optional` imports in `factors/crush_spread.py` and `data/trade_flows.py` |
+
+#### Live Data, Portfolio Backtest, ML Ops, Options & Execution (`v2.2`)
+| Change | Detail |
+| :--- | :--- |
+| **Live Public Feeds** | `MacroDataFetcher`: USDM Drought API, NOAA PSL ONI parser, USDA AMS Boxed Beef & FRED CPI with parquet fallbacks; live `AGRI DES <GO>` KPIs |
+| **Portfolio & Roll Backtest** | `BovineBacktester.run_portfolio_backtest()` across `LE+GF+ZC+HE`, bi-monthly CME roll friction, Kelly sizing mode & HTML/CSV exports |
+| **ML Ops & Calibration** | `BovineMLAlphaModel`: `joblib`/pickle artifact save/load, OOS ROC-AUC/Brier reliability curve & horizon sensitivity sweep |
+| **Options & Supply Alpha** | `Black76OptionPricer` & USDA LRP/collar payoff engine (`[08] OPTIONS & LRP HEDGE`); `compute_supply_chain_modifier()` |
+| **Alerts, Broker & CMD>** | `BovineAlertEngine`, `IBKRExecutionAdapter`/`LocalPaperBrokerAdapter`, interactive `CMD>` terminal & quick-jump keys |

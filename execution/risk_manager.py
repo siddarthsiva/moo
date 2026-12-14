@@ -53,10 +53,13 @@ class BovineRiskManager:
         asset_volatility: float,
         portfolio_equity: float,
         current_drawdown: float = 0.0,
-        target_weight: float = 1.0
+        target_weight: float = 1.0,
+        kelly_fraction: Optional[float] = None,
+        use_kelly_sizing: bool = False,
     ) -> int:
         """
-        Calculates number of futures contracts to trade using Volatility Targeting & Drawdown Scaling.
+        Calculates number of futures contracts to trade using Volatility Targeting,
+        optional Half-Kelly conviction scaling, & Drawdown Scaling.
         """
         if abs(target_weight) < 1e-4 or price <= 0 or portfolio_equity <= 0:
             return 0
@@ -75,8 +78,13 @@ class BovineRiskManager:
         vol = max(asset_volatility, 0.08)
         dollar_vol_per_contract = price * multiplier * vol
 
+        # Optional Half-Kelly conviction multiplier in [0.35, 1.50]
+        kelly_mult = 1.0
+        if use_kelly_sizing and kelly_fraction is not None:
+            kelly_mult = float(np.clip(0.35 + (kelly_fraction * 2.3), 0.35, 1.50))
+
         # Portfolio target dollar volatility allocation
-        target_dollar_vol = (portfolio_equity * self.target_vol) * abs(target_weight) * dd_multiplier
+        target_dollar_vol = (portfolio_equity * self.target_vol) * abs(target_weight) * dd_multiplier * kelly_mult
 
         # Volatility-targeted number of contracts
         raw_contracts = target_dollar_vol / (dollar_vol_per_contract + 1e-6)
@@ -150,3 +158,37 @@ class BovineRiskManager:
                 return True, "TRAILING_STOP", pos.stop_loss_price
 
         return False, "HOLD", pos.stop_loss_price
+
+    def calculate_portfolio_margin_status(
+        self,
+        positions: Dict[str, int],
+        prices: Dict[str, float],
+        portfolio_equity: float
+    ) -> Dict[str, float]:
+        """
+        Computes aggregate CME/CBOT initial margin requirement, gross notional exposure,
+        gross portfolio leverage, and available capital cushion across multi-asset positions.
+        """
+        total_margin = 0.0
+        gross_notional = 0.0
+        for sym, qty in positions.items():
+            if qty == 0:
+                continue
+            spec = COMMODITY_SPECS.get(sym, COMMODITY_SPECS["LE=F"])
+            px = float(prices.get(sym, 0.0))
+            total_margin += abs(qty) * spec.margin_initial
+            gross_notional += abs(qty) * px * spec.point_value
+
+        eq = max(float(portfolio_equity), 1e-6)
+        leverage = gross_notional / eq
+        margin_util_pct = (total_margin / eq) * 100.0
+        cushion_pct = max(0.0, 100.0 - margin_util_pct)
+
+        return {
+            "total_initial_margin": round(total_margin, 2),
+            "gross_notional": round(gross_notional, 2),
+            "gross_leverage": round(leverage, 3),
+            "margin_utilization_pct": round(margin_util_pct, 2),
+            "capital_cushion_pct": round(cushion_pct, 2),
+            "within_leverage_limit": leverage <= self.max_leverage,
+        }

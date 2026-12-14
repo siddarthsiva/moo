@@ -76,28 +76,25 @@ class UnifiedDataLoader:
                     data[cot_sym].index, data[cot_sym]["Close"].values
                 )
 
-        # 3. Fetch or attach Drought Data
+        # 3. Fetch or attach Drought Data (live USDM when enabled, else synthetic fallback)
         if "DROUGHT" not in data:
-            # Construct synthetic drought index aligned with loaded dates
             dates = data["LE=F"].index
-            dayofyear = dates.dayofyear.values
-            drought_cycle = 35 + 20 * np.sin(2 * np.pi * dayofyear / 365.25 - 1.5)
-            drought_shock = np.where((dates.year >= 2021) & (dates.year <= 2023), 25.0, 0.0)
-            drought_relief = np.where(dates.year >= 2026, -18.0, 0.0) # Super El Niño brings Southern Plains moisture
-            drought_index = np.clip(drought_cycle + drought_shock + drought_relief, 5, 95)
-            data["DROUGHT"] = pd.DataFrame(
-                {"DroughtIndex": drought_index, "SevereDroughtPct": drought_index * 0.6},
-                index=dates
+            drought_full = self.macro_fetcher.fetch_us_drought_monitor(
+                start_date=str(dates[0].date()),
+                end_date=str(dates[-1].date()),
+                use_live=self.use_live_yf,
             )
+            data["DROUGHT"] = drought_full.reindex(dates).ffill().bfill()
 
         # 4. Fetch or attach ENSO Oceanic Niño Index (ONI) Data
         if "ENSO" not in data:
             dates = data["LE=F"].index
             enso_full = self.macro_fetcher.fetch_enso_oni(
                 start_date=str(dates[0].date()),
-                end_date=str(dates[-1].date())
+                end_date=str(dates[-1].date()),
+                use_live=self.use_live_yf,
             )
-            data["ENSO"] = enso_full.reindex(dates).ffill()
+            data["ENSO"] = enso_full.reindex(dates).ffill().bfill()
 
         return data
 

@@ -12,9 +12,18 @@ v2.0 Improvements:
   - Probabilistic ensemble blending weighted by rolling OOS accuracy
 """
 
+import os
+import pickle
+from datetime import datetime
 import numpy as np
 import pandas as pd
-from typing import Dict, Tuple, Optional, List
+from typing import Dict, Tuple, Optional, List, Any
+from config import DATA_DIR
+try:
+    import joblib
+    JOBLIB_AVAILABLE = True
+except Exception:
+    JOBLIB_AVAILABLE = False
 try:
     from sklearn.ensemble import (
         HistGradientBoostingClassifier,
@@ -24,7 +33,7 @@ try:
     from sklearn.linear_model import LogisticRegression
     from sklearn.preprocessing import RobustScaler
     from sklearn.calibration import CalibratedClassifierCV
-    from sklearn.metrics import accuracy_score, roc_auc_score
+    from sklearn.metrics import accuracy_score, roc_auc_score, brier_score_loss
     SKLEARN_AVAILABLE = True
 except Exception:
     SKLEARN_AVAILABLE = False
@@ -40,6 +49,13 @@ class BovineMLAlphaModel:
         self.feature_names: List[str] = []
         self.feature_importances: Dict[str, float] = {}
         self.rolling_accuracy: List[float] = []  # Track OOS accuracy per fold
+        self.mean_oos_accuracy: float = float("nan")
+        self.mean_oos_auc: float = float("nan")
+        self.mean_oos_brier: float = float("nan")
+        self.oos_predictions_: List[float] = []
+        self.oos_targets_: List[int] = []
+        self.last_trained_models: Dict[str, Any] = {}
+        self.trained_at: Optional[str] = None
 
     # ------------------------------------------------------------------
     # Feature Engineering
@@ -149,6 +165,11 @@ class BovineMLAlphaModel:
         preds = pd.Series(np.nan, index=features.index)
         feature_importances_list = []
         oos_accuracy_list = []
+        oos_auc_list = []
+        oos_brier_list = []
+        self.oos_predictions_ = []
+        self.oos_targets_ = []
+        self.rolling_accuracy = []
 
         for t in range(self.train_window, n, step_size):
             train_end = t - self.forward_horizon  # Avoid target leakage
@@ -239,11 +260,22 @@ class BovineMLAlphaModel:
                     pass  # Fall back to weighted blend
 
                 preds.iloc[t:test_end] = p_blend
+                self.oos_predictions_.extend([float(v) for v in p_blend])
+                self.oos_targets_.extend([int(v) for v in y_test.values])
 
                 # Feature importance: weighted average of RF + ET importances
                 fi_avg = 0.5 * m2.feature_importances_ + 0.5 * m3.feature_importances_
                 feature_importances_list.append(fi_avg)
-                oos_accuracy_list.append((acc1 + acc2 + acc3) / 3.0)
+                fold_acc = float(accuracy_score(y_test, p_blend > 0.5)) if len(y_test) > 2 else (acc1 + acc2 + acc3) / 3.0
+                oos_accuracy_list.append(fold_acc)
+                self.rolling_accuracy.append(fold_acc)
+                try:
+                    if len(np.unique(y_test)) == 2:
+                        oos_auc_list.append(float(roc_auc_score(y_test, p_blend)))
+                    oos_brier_list.append(float(brier_score_loss(y_test, np.clip(p_blend, 1e-6, 1 - 1e-6))))
+                except Exception:
+                    pass
+                self.last_trained_models = {"scaler": scaler, "m1": m1, "m2": m2, "m3": m3}
 
             else:
                 # Pure NumPy ridge regression fallback
@@ -262,6 +294,12 @@ class BovineMLAlphaModel:
                 raw    = np.clip(X_te_n @ w * 2.5, -6.0, 6.0)
                 p_blend = 1.0 / (1.0 + np.exp(-raw))
                 preds.iloc[t:test_end] = p_blend
+                self.oos_predictions_.extend([float(v) for v in p_blend])
+                self.oos_targets_.extend([int(v) for v in y_test.values])
+                fold_acc = float(np.mean((p_blend > 0.5) == y_test.values)) if len(y_test) > 0 else 0.5
+                oos_accuracy_list.append(fold_acc)
+                self.rolling_accuracy.append(fold_acc)
+                oos_brier_list.append(float(np.mean((p_blend - y_test.values) ** 2)))
                 feature_importances_list.append(np.abs(w))
 
         # --- Fill warm-up period ---
@@ -280,23 +318,133 @@ class BovineMLAlphaModel:
                 sorted(zip(names, [float(x) for x in avg_imp]), key=lambda item: item[1], reverse=True)
             )
 
-        # --- Store mean OOS accuracy ---
+        # --- Store mean OOS metrics ---
         if oos_accuracy_list:
             self.mean_oos_accuracy = float(np.mean(oos_accuracy_list))
+        if oos_auc_list:
+            self.mean_oos_auc = float(np.mean(oos_auc_list))
+        if oos_brier_list:
+            self.mean_oos_brier = float(np.mean(oos_brier_list))
+        self.trained_at = datetime.now().isoformat()
 
         return ml_score, self.feature_importances
 
     # ------------------------------------------------------------------
-    # Diagnostic Helpers
+    # Diagnostic Helpers, Persistence & Sensitivity Sweeps
     # ------------------------------------------------------------------
     def get_top_features(self, n: int = 15) -> Dict[str, float]:
         """Returns the top-n most important features by mean Gini importance."""
         return dict(list(self.feature_importances.items())[:n])
 
-    def get_signal_quality_report(self) -> Dict[str, float]:
-        """Returns a brief signal quality summary."""
+    def get_signal_quality_report(self) -> Dict[str, Any]:
+        """Returns OOS accuracy, ROC-AUC, Brier score, and feature counts."""
         return {
             "mean_oos_accuracy": getattr(self, "mean_oos_accuracy", float("nan")),
+            "mean_oos_auc": getattr(self, "mean_oos_auc", float("nan")),
+            "mean_oos_brier": getattr(self, "mean_oos_brier", float("nan")),
             "n_features": len(self.feature_names),
             "n_importances": len(self.feature_importances),
+            "n_oos_samples": len(self.oos_predictions_),
+            "trained_at": self.trained_at,
         }
+
+    def get_calibration_curve(self, n_bins: int = 8) -> pd.DataFrame:
+        """Computes binned reliability curve (predicted probability vs empirical win rate)."""
+        if not self.oos_predictions_ or not self.oos_targets_:
+            return pd.DataFrame(columns=["bin_mid", "pred_prob", "realized_freq", "count"])
+        probs = np.clip(np.asarray(self.oos_predictions_, dtype=float), 0.0, 1.0)
+        targets = np.asarray(self.oos_targets_, dtype=float)
+        edges = np.linspace(0.0, 1.0, n_bins + 1)
+        rows = []
+        for i in range(n_bins):
+            lo, hi = edges[i], edges[i + 1]
+            mask = (probs >= lo) & (probs <= hi if i == n_bins - 1 else probs < hi)
+            if mask.sum() > 0:
+                rows.append({
+                    "bin_mid": round(float((lo + hi) / 2.0), 3),
+                    "pred_prob": round(float(probs[mask].mean()), 4),
+                    "realized_freq": round(float(targets[mask].mean()), 4),
+                    "count": int(mask.sum()),
+                })
+        return pd.DataFrame(rows)
+
+    def save_artifact(self, symbol: str = "LE=F", cache_dir: str = DATA_DIR) -> str:
+        """Persists trained ensemble state, importances, and OOS diagnostics to disk."""
+        os.makedirs(cache_dir, exist_ok=True)
+        safe_sym = symbol.replace("=", "_").replace("^", "_").replace(".", "_")
+        ext = "joblib" if JOBLIB_AVAILABLE else "pkl"
+        path = os.path.join(cache_dir, f"ml_artifact_{safe_sym}.{ext}")
+        payload = {
+            "symbol": symbol,
+            "forward_horizon": self.forward_horizon,
+            "train_window": self.train_window,
+            "feature_names": self.feature_names,
+            "feature_importances": self.feature_importances,
+            "rolling_accuracy": self.rolling_accuracy,
+            "mean_oos_accuracy": self.mean_oos_accuracy,
+            "mean_oos_auc": self.mean_oos_auc,
+            "mean_oos_brier": self.mean_oos_brier,
+            "oos_predictions_": self.oos_predictions_,
+            "oos_targets_": self.oos_targets_,
+            "last_trained_models": self.last_trained_models,
+            "trained_at": self.trained_at or datetime.now().isoformat(),
+        }
+        if JOBLIB_AVAILABLE:
+            joblib.dump(payload, path)
+        else:
+            with open(path, "wb") as f:
+                pickle.dump(payload, f)
+        return path
+
+    @classmethod
+    def load_artifact(cls, symbol: str = "LE=F", cache_dir: str = DATA_DIR) -> Optional["BovineMLAlphaModel"]:
+        """Loads persisted ML artifact from disk if available."""
+        safe_sym = symbol.replace("=", "_").replace("^", "_").replace(".", "_")
+        for ext in ("joblib", "pkl"):
+            path = os.path.join(cache_dir, f"ml_artifact_{safe_sym}.{ext}")
+            if os.path.exists(path):
+                try:
+                    payload = joblib.load(path) if (ext == "joblib" and JOBLIB_AVAILABLE) else pickle.load(open(path, "rb"))
+                    obj = cls(
+                        forward_horizon=payload.get("forward_horizon", 5),
+                        train_window=payload.get("train_window", 504),
+                    )
+                    for k in (
+                        "feature_names", "feature_importances", "rolling_accuracy",
+                        "mean_oos_accuracy", "mean_oos_auc", "mean_oos_brier",
+                        "oos_predictions_", "oos_targets_", "last_trained_models", "trained_at",
+                    ):
+                        if k in payload:
+                            setattr(obj, k, payload[k])
+                    return obj
+                except Exception:
+                    continue
+        return None
+
+    @staticmethod
+    def run_horizon_sensitivity_sweep(
+        target_df: pd.DataFrame,
+        factors_df: pd.DataFrame,
+        horizons: Optional[List[int]] = None,
+        train_window: int = 300,
+        step_size: int = 90,
+    ) -> pd.DataFrame:
+        """Evaluates OOS accuracy, ROC-AUC, and Brier score across candidate forward horizons."""
+        if horizons is None:
+            horizons = [3, 5, 10, 20]
+        rows = []
+        for h in horizons:
+            m = BovineMLAlphaModel(forward_horizon=h, train_window=train_window)
+            feats, tgt = m.build_features(target_df, factors_df)
+            if len(feats) <= train_window + h + 20:
+                continue
+            m.walk_forward_train_predict(feats, tgt, step_size=step_size)
+            rep = m.get_signal_quality_report()
+            rows.append({
+                "forward_horizon_days": h,
+                "oos_accuracy": round(float(rep["mean_oos_accuracy"]), 4) if not np.isnan(rep["mean_oos_accuracy"]) else None,
+                "oos_roc_auc": round(float(rep["mean_oos_auc"]), 4) if not np.isnan(rep["mean_oos_auc"]) else None,
+                "oos_brier": round(float(rep["mean_oos_brier"]), 4) if not np.isnan(rep["mean_oos_brier"]) else None,
+                "oos_samples": rep["n_oos_samples"],
+            })
+        return pd.DataFrame(rows)
