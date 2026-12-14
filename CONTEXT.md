@@ -346,7 +346,7 @@ C:\projects\moo\
 │
 └── tests/                    # Testing Suite
     ├── __init__.py
-    ├── test_all.py           # Exhaustive unit and integration test suite (17 tests, 100% pass)
+    ├── test_all.py           # Exhaustive unit and integration test suite (18 tests, 100% pass)
     └── smoke_test.py         # v2.0 quick smoke test for strategy & factor pipeline validation
 ```
 
@@ -544,7 +544,8 @@ python tests/smoke_test.py
 15. `test_ml_persistence_calibration_and_sweep`: Verifies `joblib`/pickle artifact save/load, OOS calibration curve, and horizon sensitivity sweeps.
 16. `test_black76_options_and_lrp_collar`: Verifies Black-76 pricing, put-call parity, implied vol solver, and USDA LRP/collar payoff curves.
 17. `test_supply_chain_alpha_alerts_and_broker`: Verifies supply-chain alpha modifier, alert engine, margin status limits, and local paper broker adapter.
-18. `tests/smoke_test.py`: Validates end-to-end v2.0/v2.2 `BovineQuantitativeStrategy` signal pipeline (`target_weight`, `kelly_fraction`, `corn_velocity`).
+18. `test_math_invariants_and_causality`: Verifies Black-76 put-call parity and finite-difference theta, causal seasonality/IC-weighting, symmetric Half-Kelly sizing, and partial rebalance PnL accounting.
+19. `tests/smoke_test.py`: Validates end-to-end v2.0/v2.2 `BovineQuantitativeStrategy` signal pipeline (`target_weight`, `kelly_fraction`, `corn_velocity`).
 
 
 ---

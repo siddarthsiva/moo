@@ -217,7 +217,7 @@ lsof -ti:8501 | xargs kill -9 2>/dev/null; python main.py --mode dashboard
 
 ## 7. Pre-Launch Verification
 
-Before launching the dashboard, you can verify that all 17 quantitative components, factor models, and data pipelines are fully operational:
+Before launching the dashboard, you can verify that all 18 quantitative components, factor models, and data pipelines are fully operational:
 
 ```powershell
 python -m unittest tests/test_all.py

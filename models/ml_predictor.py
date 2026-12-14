@@ -225,13 +225,15 @@ class BovineMLAlphaModel:
 
                 # --- Level-1 meta-learner (stacking with OOF on train set) ---
                 try:
-                    # Build out-of-fold stacking features for meta-learner training
+                    # Build out-of-fold stacking features for meta-learner training (with forward embargo)
                     n_tr = len(X_train_s)
                     fold_size = max(60, n_tr // 5)
                     stack_train_feats = np.zeros((n_tr, 3))
+                    oof_mask = np.zeros(n_tr, dtype=bool)
                     for fold_start in range(0, n_tr - fold_size, fold_size):
                         fold_end = min(fold_start + fold_size, n_tr)
-                        tr_idx = list(range(0, fold_start))
+                        tr_end_emb = max(0, fold_start - self.forward_horizon)
+                        tr_idx = list(range(0, tr_end_emb))
                         te_idx = list(range(fold_start, fold_end))
                         if len(tr_idx) < 30 or len(np.unique(y_train.iloc[tr_idx])) < 2:
                             continue
@@ -246,12 +248,12 @@ class BovineMLAlphaModel:
                         stack_train_feats[te_idx, 0] = m1_f.predict_proba(X_train_s[te_idx])[:, 1]
                         stack_train_feats[te_idx, 1] = m2_f.predict_proba(X_train_s[te_idx])[:, 1]
                         stack_train_feats[te_idx, 2] = m3_f.predict_proba(X_train_s[te_idx])[:, 1]
+                        oof_mask[te_idx] = True
 
                     # Fit meta-learner
                     meta = LogisticRegression(C=1.0, max_iter=200, random_state=42)
-                    valid_rows = stack_train_feats.sum(axis=1) > 0
-                    if valid_rows.sum() > 20 and len(np.unique(y_train[valid_rows])) == 2:
-                        meta.fit(stack_train_feats[valid_rows], y_train[valid_rows])
+                    if oof_mask.sum() > 20 and len(np.unique(y_train[oof_mask])) == 2:
+                        meta.fit(stack_train_feats[oof_mask], y_train[oof_mask])
                         stack_test_feats = np.column_stack([p1, p2, p3])
                         p_meta = meta.predict_proba(stack_test_feats)[:, 1]
                         # Blend direct ensemble (60%) with meta-learner (40%)

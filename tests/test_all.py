@@ -405,6 +405,52 @@ class TestBovineTradingSystem(unittest.TestCase):
         self.assertEqual(fill["delta"], 2)
         self.assertEqual(fill["status"], "FILLED")
 
+    def test_math_invariants_and_causality(self):
+        """Verify Black-76 theta/parity, causal seasonality/IC, symmetric Kelly, and partial rebalance PnL."""
+        # 1. Black-76 Put-Call Parity (ITM/OTM) and Theta finite-difference check
+        F, K, T, r, sigma = 195.0, 180.0, 0.5, 0.04, 0.22
+        call = Black76OptionPricer.price_option(F, K, T, r, sigma, "call", "LE=F")
+        put = Black76OptionPricer.price_option(F, K, T, r, sigma, "put", "LE=F")
+        expected_diff = np.exp(-r * T) * (F - K)
+        self.assertAlmostEqual(call["price"] - put["price"], expected_diff, places=3)
+
+        dt = 1.0 / 365.0
+        call_next = Black76OptionPricer.price_option(F, K, T - dt, r, sigma, "call", "LE=F")
+        fd_theta = call_next["price"] - call["price"]
+        self.assertAlmostEqual(call["theta_daily"], fd_theta, places=3)
+
+        # 2. Causal Seasonality & Causal IC Weighting (future price shock must not alter past scores)
+        seas = BovineSeasonalityFactor()
+        base_close = self.market_data["LE=F"]["Close"].copy()
+        mod_close = base_close.copy()
+        mod_close.iloc[-30:] = mod_close.iloc[-30:] * 1.8
+        s1 = seas.compute_empirical_seasonality(base_close)
+        s2 = seas.compute_empirical_seasonality(mod_close)
+        self.assertTrue(np.allclose(s1.iloc[:-35].values, s2.iloc[:-35].values, atol=1e-9))
+
+        eng = BovineFactorEngine()
+        f_df = eng.compute_all_factors(self.market_data, target_asset="LE=F")
+        ic1 = eng.compute_composite_alpha(f_df, use_ic_weighting=True, price_series=base_close)
+        ic2 = eng.compute_composite_alpha(f_df, use_ic_weighting=True, price_series=mod_close)
+        self.assertTrue(np.allclose(ic1.iloc[:-45].values, ic2.iloc[:-45].values, atol=1e-9))
+
+        # 3. Symmetric Half-Kelly on strong negative alpha
+        idx = pd.date_range("2024-01-01", periods=100, freq="B")
+        alpha_bear = pd.Series(-0.6, index=idx)
+        prices_bear = pd.Series(np.linspace(200.0, 170.0, 100), index=idx)
+        kelly_bear = BovineQuantitativeStrategy._compute_kelly_fraction(alpha_bear, prices_bear)
+        self.assertGreater(kelly_bear.iloc[-1], 0.0)
+
+        # 4. Paper Trader partial scale-up & scale-down PnL conservation
+        with tempfile.TemporaryDirectory() as tmpdir:
+            pt = BovinePaperTrader(portfolio_file=os.path.join(tmpdir, "port.json"), initial_capital=100_000.0)
+            pt.execute_rebalance({"LE=F": {"recommended_contracts": 2, "latest_price": 180.0, "stop_loss_price": 170.0, "take_profit_price": 200.0}})
+            pt.execute_rebalance({"LE=F": {"recommended_contracts": 1, "latest_price": 190.0, "stop_loss_price": 170.0, "take_profit_price": 200.0}})
+            # Realized 1 contract * ($190 - $180) * 400 = +$4,000 minus fees; remaining 1 contract entry stays 180.0
+            self.assertEqual(pt.portfolio["positions"]["LE=F"]["contracts"], 1)
+            self.assertAlmostEqual(pt.portfolio["positions"]["LE=F"]["entry_price"], 180.0, places=3)
+            self.assertGreater(pt.portfolio["cash"], 103_900.0)
+
 
 if __name__ == "__main__":
     unittest.main()

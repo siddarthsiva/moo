@@ -76,11 +76,12 @@ class BovineTechnicalFactors:
         """
         Garman-Klass Volatility Estimator (uses OHLC for ~8x efficiency over close-to-close).
         """
-        log_hl = np.log(df["High"] / (df["Low"] + 1e-8))
-        log_co = np.log(df["Close"] / (df["Open"] + 1e-8))
+        log_hl = np.log((df["High"] / (df["Low"] + 1e-8)).clip(lower=1e-8))
+        log_co = np.log((df["Close"] / (df["Open"] + 1e-8)).clip(lower=1e-8))
 
         rs = 0.5 * (log_hl ** 2) - (2 * np.log(2) - 1) * (log_co ** 2)
-        gk_vol = np.sqrt(rs.rolling(window, min_periods=5).mean() * 252.0)
+        gk_var = (rs.rolling(window, min_periods=5).mean() * 252.0).clip(lower=1e-8)
+        gk_vol = np.sqrt(gk_var)
         return gk_vol.fillna(0.15)
 
     @staticmethod

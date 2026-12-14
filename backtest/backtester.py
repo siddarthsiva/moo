@@ -111,11 +111,17 @@ class BovineBacktester:
             exit_price = bar_close
 
             if current_contracts != 0 and current_pos_state is not None:
-                # Test high/low against stops
-                test_price = bar_low if current_contracts > 0 else bar_high
+                # Conservative intraday check: test adverse excursion first (Low for long, High for short),
+                # then favorable excursion (High for long, Low for short) for take-profit / trailing ratchet.
+                adverse_px = bar_low if current_contracts > 0 else bar_high
+                favorable_px = bar_high if current_contracts > 0 else bar_low
                 should_exit, reason, stop_p = self.risk_manager.update_trailing_stops(
-                    current_pos_state, test_price, current_atr
+                    current_pos_state, adverse_px, current_atr
                 )
+                if not should_exit:
+                    should_exit, reason, stop_p = self.risk_manager.update_trailing_stops(
+                        current_pos_state, favorable_px, current_atr
+                    )
 
                 if should_exit:
                     exit_triggered = True
@@ -164,8 +170,10 @@ class BovineBacktester:
 
                 # If position needs to change
                 if ideal_contracts != current_contracts:
-                    # Close existing position if reversing or going flat
-                    if current_contracts != 0:
+                    same_direction = (current_contracts != 0 and ideal_contracts * current_contracts > 0)
+
+                    # Full close or direction reversal
+                    if current_contracts != 0 and not same_direction:
                         close_slip = bar_close * (1.0 - slippage_pct) if current_contracts > 0 else bar_close * (1.0 + slippage_pct)
                         trade_pnl = current_contracts * (close_slip - entry_price) * multiplier
                         comm = abs(current_contracts) * commission_per_contract
@@ -188,15 +196,44 @@ class BovineBacktester:
                         current_contracts = 0
                         current_pos_state = None
 
-                    # Open new position
-                    if ideal_contracts != 0:
-                        entry_slip = bar_close * (1.0 + slippage_pct) if ideal_contracts > 0 else bar_close * (1.0 - slippage_pct)
-                        entry_price = entry_slip
+                    # Same-direction scale-down: only close delta contracts
+                    if same_direction and abs(ideal_contracts) < abs(current_contracts):
+                        closed_qty = current_contracts - ideal_contracts
+                        close_slip = bar_close * (1.0 - slippage_pct) if closed_qty > 0 else bar_close * (1.0 + slippage_pct)
+                        trade_pnl = closed_qty * (close_slip - entry_price) * multiplier
+                        comm = abs(closed_qty) * commission_per_contract
+                        net_trade_pnl = trade_pnl - comm
+                        cash += net_trade_pnl
+                        trades_log.append({
+                            "entry_date": str(current_pos_state.symbol) if current_pos_state else "",
+                            "exit_date": dt.strftime("%Y-%m-%d"),
+                            "symbol": target_symbol,
+                            "side": "LONG" if closed_qty > 0 else "SHORT",
+                            "contracts": abs(closed_qty),
+                            "entry_price": round(entry_price, 3),
+                            "exit_price": round(close_slip, 3),
+                            "pnl": round(net_trade_pnl, 2),
+                            "commission": round(comm, 2),
+                            "exit_reason": "SCALE_DOWN"
+                        })
                         current_contracts = ideal_contracts
-                        comm = abs(current_contracts) * commission_per_contract
+                        if current_pos_state is not None:
+                            current_pos_state.position_units = ideal_contracts
+
+                    # Open new position or same-direction scale-up: only trade delta contracts
+                    elif ideal_contracts != 0:
+                        added_qty = ideal_contracts - current_contracts
+                        entry_slip = bar_close * (1.0 + slippage_pct) if added_qty > 0 else bar_close * (1.0 - slippage_pct)
+                        if current_contracts != 0:
+                            entry_price = (
+                                (abs(current_contracts) * entry_price) + (abs(added_qty) * entry_slip)
+                            ) / abs(ideal_contracts)
+                        else:
+                            entry_price = entry_slip
+                        current_contracts = ideal_contracts
+                        comm = abs(added_qty) * commission_per_contract
                         cash -= comm
 
-                        # Set Stop Loss & Take Profit
                         if current_contracts > 0:
                             sl = entry_price - (self.risk_manager.atr_stop_mult * current_atr)
                             tp = entry_price + (self.risk_manager.atr_tp_mult * current_atr)
@@ -205,7 +242,7 @@ class BovineBacktester:
                             tp = entry_price - (self.risk_manager.atr_tp_mult * current_atr)
 
                         current_pos_state = PositionRiskState(
-                            symbol=dt.strftime("%Y-%m-%d"),
+                            symbol=current_pos_state.symbol if (same_direction and current_pos_state) else dt.strftime("%Y-%m-%d"),
                             entry_price=entry_price,
                             current_price=bar_close,
                             position_units=current_contracts,
@@ -336,10 +373,16 @@ class BovineBacktester:
                 mult = COMMODITY_SPECS.get(s, COMMODITY_SPECS["LE=F"]).point_value
                 bar_low = float(market_data[s].loc[dt, "Low"])
                 bar_high = float(market_data[s].loc[dt, "High"])
-                test_px = bar_low if qty > 0 else bar_high
+                adverse_px = bar_low if qty > 0 else bar_high
+                favorable_px = bar_high if qty > 0 else bar_low
+                leg_atr = float(atr_map[s].loc[dt])
                 should_exit, reason, stop_p = self.risk_manager.update_trailing_stops(
-                    st_pos, test_px, float(atr_map[s].loc[dt])
+                    st_pos, adverse_px, leg_atr
                 )
+                if not should_exit:
+                    should_exit, reason, stop_p = self.risk_manager.update_trailing_stops(
+                        st_pos, favorable_px, leg_atr
+                    )
                 if should_exit:
                     exit_slip = stop_p * (1.0 - slippage_pct) if qty > 0 else stop_p * (1.0 + slippage_pct)
                     pnl = qty * (exit_slip - entry_prices[s]) * mult
@@ -408,7 +451,9 @@ class BovineBacktester:
                 px = prices_today[s]
                 atr_val = float(atr_map[s].loc[dt])
 
-                if curr != 0:
+                same_dir = (curr != 0 and ideal * curr > 0)
+
+                if curr != 0 and not same_dir:
                     close_slip = px * (1.0 - slippage_pct) if curr > 0 else px * (1.0 + slippage_pct)
                     pnl = curr * (close_slip - entry_prices[s]) * mult
                     comm = abs(curr) * comm_per_contract
@@ -428,22 +473,49 @@ class BovineBacktester:
                     })
                     positions[s] = 0
                     pos_states[s] = None
+                    curr = 0
 
-                if ideal != 0:
-                    entry_slip = px * (1.0 + slippage_pct) if ideal > 0 else px * (1.0 - slippage_pct)
-                    entry_prices[s] = entry_slip
+                if same_dir and abs(ideal) < abs(curr):
+                    closed_qty = curr - ideal
+                    close_slip = px * (1.0 - slippage_pct) if closed_qty > 0 else px * (1.0 + slippage_pct)
+                    pnl = closed_qty * (close_slip - entry_prices[s]) * mult
+                    comm = abs(closed_qty) * comm_per_contract
+                    net_pnl = pnl - comm
+                    cash += net_pnl
+                    trades_log.append({
+                        "entry_date": pos_states[s].symbol if pos_states[s] else "",
+                        "exit_date": dt.strftime("%Y-%m-%d"),
+                        "symbol": s,
+                        "side": "LONG" if closed_qty > 0 else "SHORT",
+                        "contracts": abs(closed_qty),
+                        "entry_price": round(entry_prices[s], 3),
+                        "exit_price": round(close_slip, 3),
+                        "pnl": round(net_pnl, 2),
+                        "commission": round(comm, 2),
+                        "exit_reason": "PORTFOLIO_SCALE_DOWN",
+                    })
                     positions[s] = ideal
-                    cash -= abs(ideal) * comm_per_contract
-                    sl = entry_slip - (self.risk_manager.atr_stop_mult * atr_val) if ideal > 0 else entry_slip + (self.risk_manager.atr_stop_mult * atr_val)
-                    tp = entry_slip + (self.risk_manager.atr_tp_mult * atr_val) if ideal > 0 else entry_slip - (self.risk_manager.atr_tp_mult * atr_val)
+                    if pos_states[s] is not None:
+                        pos_states[s].position_units = ideal
+                elif ideal != 0:
+                    added_qty = ideal - curr
+                    entry_slip = px * (1.0 + slippage_pct) if added_qty > 0 else px * (1.0 - slippage_pct)
+                    if curr != 0:
+                        entry_prices[s] = ((abs(curr) * entry_prices[s]) + (abs(added_qty) * entry_slip)) / abs(ideal)
+                    else:
+                        entry_prices[s] = entry_slip
+                    positions[s] = ideal
+                    cash -= abs(added_qty) * comm_per_contract
+                    sl = entry_prices[s] - (self.risk_manager.atr_stop_mult * atr_val) if ideal > 0 else entry_prices[s] + (self.risk_manager.atr_stop_mult * atr_val)
+                    tp = entry_prices[s] + (self.risk_manager.atr_tp_mult * atr_val) if ideal > 0 else entry_prices[s] - (self.risk_manager.atr_tp_mult * atr_val)
                     pos_states[s] = PositionRiskState(
-                        symbol=dt.strftime("%Y-%m-%d"),
-                        entry_price=entry_slip,
+                        symbol=pos_states[s].symbol if (same_dir and pos_states[s]) else dt.strftime("%Y-%m-%d"),
+                        entry_price=entry_prices[s],
                         current_price=px,
                         position_units=ideal,
                         stop_loss_price=sl,
                         take_profit_price=tp,
-                        trailing_high_water=entry_slip,
+                        trailing_high_water=entry_prices[s],
                         atr_at_entry=atr_val,
                         unrealized_pnl=0.0,
                     )

@@ -173,13 +173,13 @@ class BovinePaperTrader:
                 price = sig["latest_price"]
                 spec = COMMODITY_SPECS.get(sym, COMMODITY_SPECS["LE=F"])
 
-                # Realize PnL on existing closed portion
+                # Case 1: Full close or direction reversal
                 if curr_contracts != 0 and (target_contracts == 0 or (target_contracts * curr_contracts < 0)):
                     pnl = curr_contracts * (price - current_pos["entry_price"]) * spec.point_value
                     comm = abs(curr_contracts) * commission_fee
                     net_pnl = pnl - comm
                     self.portfolio["cash"] += net_pnl
-                    
+
                     self.portfolio["trade_history"].append({
                         "timestamp": datetime.now().isoformat(),
                         "symbol": sym,
@@ -188,15 +188,46 @@ class BovinePaperTrader:
                         "exit_price": price,
                         "pnl": round(net_pnl, 2)
                     })
+                    curr_contracts = 0
 
-                # Open new position
-                if target_contracts != 0:
-                    comm = abs(target_contracts) * commission_fee
-                    self.portfolio["cash"] -= comm
+                # Case 2: Same-direction partial scale-down -> realize PnL on reduced portion
+                if curr_contracts != 0 and abs(target_contracts) < abs(curr_contracts):
+                    closed_qty = curr_contracts - target_contracts  # signed quantity closed
+                    pnl = closed_qty * (price - current_pos["entry_price"]) * spec.point_value
+                    comm = abs(closed_qty) * commission_fee
+                    net_pnl = pnl - comm
+                    self.portfolio["cash"] += net_pnl
+                    self.portfolio["trade_history"].append({
+                        "timestamp": datetime.now().isoformat(),
+                        "symbol": sym,
+                        "action": "REDUCE",
+                        "contracts": closed_qty,
+                        "exit_price": price,
+                        "pnl": round(net_pnl, 2)
+                    })
                     self.portfolio["positions"][sym] = {
                         "contracts": target_contracts,
-                        "entry_price": price,
-                        "entry_time": datetime.now().isoformat(),
+                        "entry_price": current_pos["entry_price"],
+                        "entry_time": current_pos.get("entry_time", datetime.now().isoformat()),
+                        "stop_loss": sig["stop_loss_price"],
+                        "take_profit": sig["take_profit_price"]
+                    }
+
+                # Case 3: Open fresh position (from flat/reversal) or same-direction scale-up
+                elif target_contracts != 0:
+                    added_qty = target_contracts - curr_contracts
+                    comm = abs(added_qty) * commission_fee
+                    self.portfolio["cash"] -= comm
+                    if curr_contracts != 0:
+                        avg_entry = (
+                            (abs(curr_contracts) * current_pos["entry_price"]) + (abs(added_qty) * price)
+                        ) / abs(target_contracts)
+                    else:
+                        avg_entry = price
+                    self.portfolio["positions"][sym] = {
+                        "contracts": target_contracts,
+                        "entry_price": round(avg_entry, 4),
+                        "entry_time": current_pos.get("entry_time", datetime.now().isoformat()) if curr_contracts != 0 else datetime.now().isoformat(),
                         "stop_loss": sig["stop_loss_price"],
                         "take_profit": sig["take_profit_price"]
                     }

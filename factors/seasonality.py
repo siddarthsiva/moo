@@ -57,27 +57,23 @@ class BovineSeasonalityFactor:
         window_years: int = 10
     ) -> pd.Series:
         """
-        Computes rolling empirical daily seasonal expectation using fast vectorized harmonics.
+        Computes causal rolling empirical daily seasonal expectation without lookahead bias.
+        Uses prior-day-shifted expanding day-of-year mean returns, causal 20-day trailing
+        smoothing, and causal rolling standard deviation normalization.
         """
         returns = price_series.pct_change().fillna(0.0)
-        doy = price_series.index.dayofyear.values
-        
-        # 1st and 2nd Fourier seasonal harmonics for day-of-year
-        theta = 2.0 * np.pi * doy / 365.25
-        h1_sin = np.sin(theta)
-        h1_cos = np.cos(theta)
-        h2_sin = np.sin(2.0 * theta)
-        h2_cos = np.cos(2.0 * theta)
+        doy_series = pd.Series(price_series.index.dayofyear.values, index=price_series.index)
 
-        # Regress returns onto seasonal harmonics over 252*window rolling window
-        roll_window = min(len(returns), 252 * window_years)
-        # Fast rolling empirical seasonal score
-        doy_series = pd.Series(doy, index=price_series.index)
-        doy_avg = returns.groupby(doy_series).transform("mean")
-        doy_smooth = doy_avg.rolling(20, min_periods=1, center=True).mean().fillna(0.0)
+        # Causal day-of-year mean: at observation t, only prior occurrences of that DOY are used
+        exp_mean = returns.groupby(doy_series).apply(lambda s: s.shift(1).expanding(min_periods=1).mean())
+        if isinstance(exp_mean.index, pd.MultiIndex):
+            exp_mean = exp_mean.droplevel(0)
+        doy_causal = exp_mean.reindex(price_series.index).fillna(0.0)
 
-        std = doy_smooth.std() + 1e-6
-        norm_s = (doy_smooth / std).clip(-1.0, 1.0)
+        # Causal 20-day trailing smoothing and causal rolling vol normalization
+        doy_smooth = doy_causal.rolling(20, min_periods=1, center=False).mean().fillna(0.0)
+        roll_std = doy_smooth.rolling(252, min_periods=20).std().bfill().fillna(1e-4) + 1e-6
+        norm_s = (doy_smooth / roll_std).clip(-1.0, 1.0)
         return norm_s.fillna(0.0)
 
     def compute_factor_score(

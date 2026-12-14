@@ -109,8 +109,8 @@ class BovineQuantitativeStrategy:
         signals_df["target_weight"]  = weights_df["target_weight"]
         signals_df["signal_regime"]  = weights_df["signal_regime"]
 
-        # 7. Kelly sizing hint (fractional Kelly = 0.5 * edge/odds estimate)
-        signals_df["kelly_fraction"] = self._compute_kelly_fraction(composite_alpha)
+        # 7. Kelly sizing hint (symmetric Half-Kelly grounded in causal directional hit rate)
+        signals_df["kelly_fraction"] = self._compute_kelly_fraction(composite_alpha, target_df["Close"])
 
         return signals_df
 
@@ -150,26 +150,42 @@ class BovineQuantitativeStrategy:
     # Kelly Fraction (v2.0 NEW)
     # ------------------------------------------------------------------
     @staticmethod
-    def _compute_kelly_fraction(composite_alpha: pd.Series) -> pd.Series:
+    def _compute_kelly_fraction(
+        composite_alpha: pd.Series,
+        close_series: Optional[pd.Series] = None,
+    ) -> pd.Series:
         """
-        Estimates a fractional Kelly position sizing coefficient from the alpha magnitude.
-        Uses rolling win rate proxy:
-          - Kelly f = (p * b - q) / b,  where b ≈ 1.5 (avg win/loss ratio),
-            p = rolling fraction of time alpha > 0 (for longs), q = 1 - p.
-        Returns a series in [0.0, 1.0] representing suggested position fraction.
+        Estimates a symmetric Half-Kelly position sizing coefficient in [0.0, 1.0]
+        for both long and short regimes:
+          - When close_series is provided, computes causal trailing 60-day directional
+            hit rate (sign(alpha_{t-1}) * ret_t > 0) and win/loss payoff ratio b.
+          - Scales by signal conviction |alpha| and zeros out when |alpha| <= 0.10.
         """
         window = 60
-        b      = 1.5  # Assumed average win/loss ratio for cattle trend-following
+        b = 1.5
 
-        is_bullish = (composite_alpha > 0.10).astype(float)
-        p_roll = is_bullish.rolling(window, min_periods=10).mean().fillna(0.5)
+        if close_series is not None and len(close_series) == len(composite_alpha):
+            # Evaluate causal 5-day directional hit rate and payoff ratio (matches 5-day alpha horizon)
+            ret_5d = close_series.reindex(composite_alpha.index).pct_change(5).fillna(0.0)
+            sig_lag5 = composite_alpha.shift(5).fillna(0.0)
+            strat_ret = np.sign(sig_lag5) * ret_5d
+            active = sig_lag5.abs() > 0.10
+            wins = ((strat_ret > 0.0) & active).astype(float)
+            win_cnt = wins.rolling(window, min_periods=10).sum()
+            act_cnt = active.astype(float).rolling(window, min_periods=10).sum().clip(lower=1.0)
+            p_roll = (win_cnt / act_cnt).fillna(0.55).clip(0.40, 0.78)
+
+            avg_win = strat_ret.where(strat_ret > 0.0).rolling(window, min_periods=5).mean()
+            avg_loss = (-strat_ret.where(strat_ret < 0.0)).rolling(window, min_periods=5).mean()
+            b_series = (avg_win / (avg_loss + 1e-6)).fillna(1.5).clip(1.0, 2.5)
+        else:
+            p_roll = (composite_alpha.abs() > 0.10).astype(float).rolling(window, min_periods=10).mean().fillna(0.55)
+            b_series = pd.Series(b, index=composite_alpha.index)
+
         q_roll = 1.0 - p_roll
-
-        kelly_full = (p_roll * b - q_roll) / b
-        # Half-Kelly (more robust):
-        kelly_half = (kelly_full * 0.5).clip(0.0, 1.0)
-
-        # Zero Kelly when composite alpha is weak (|alpha| < 0.1)
+        kelly_full = (p_roll * b_series - q_roll) / b_series
+        conviction_boost = 0.65 + 0.35 * composite_alpha.abs().clip(0.0, 1.0)
+        kelly_half = (kelly_full * 0.5 * conviction_boost).clip(0.0, 1.0)
         kelly_half = kelly_half * (composite_alpha.abs() > 0.10).astype(float)
         return kelly_half.fillna(0.0)
 
@@ -273,14 +289,14 @@ class BovineQuantitativeStrategy:
             corn_v = float(corn_velocity.iloc[i])
 
             if z > thresh:
-                # Feeder is expensive → Short Feeder, Long Live (but confirm with corn)
-                # If corn is also falling (bullish), the spread is likely to widen further
-                entry_w = 1.0 + (0.2 if corn_v > 0.3 else 0.0)  # Modest conviction boost
-                weights[i] = min(entry_w, 1.0)
+                # Feeder is expensive -> Short Feeder, Long Live; rising corn (corn_v < -0.2) confirms feeder compression
+                conf_boost = 0.15 if corn_v < -0.2 else 0.0
+                weights[i] = 0.85 + conf_boost
                 regimes[i] = "LONG_LIVE_SHORT_FEEDER"
             elif z < -thresh:
-                # Feeder is cheap → Long Feeder, Short Live
-                weights[i] = -1.0
+                # Feeder is cheap -> Long Feeder, Short Live; falling corn (corn_v > 0.2) confirms feeder bidding
+                conf_boost = 0.15 if corn_v > 0.2 else 0.0
+                weights[i] = -(0.85 + conf_boost)
                 regimes[i] = "SHORT_LIVE_LONG_FEEDER"
             elif abs(z) < 0.5:
                 weights[i] = 0.0

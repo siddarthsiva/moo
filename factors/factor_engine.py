@@ -229,21 +229,34 @@ class BovineFactorEngine:
         """
         weights = custom_weights if custom_weights is not None else self.weights
 
-        # -- Optional rolling IC-based weight adjustment --
+        # -- Optional causal rolling IC-based dynamic weight adjustment --
         if use_ic_weighting and price_series is not None:
-            ic_dict = self.calculate_factor_ic(factors_df, price_series, forward_horizon=10)
-            # Only adjust weights for factors with positive IC (suppress negatives)
-            adjusted_weights = {}
-            for k, w in weights.items():
-                if k == "ml_ensemble":
-                    adjusted_weights[k] = w
-                    continue
-                ic = ic_dict.get(k, 0.0)
-                ic_boost = max(0.0, ic)  # Only reward positive IC
-                adjusted_weights[k] = w * (1.0 + ic_boost)
-            # Renormalize
-            total_w = sum(adjusted_weights.values()) + 1e-6
-            weights = {k: v / total_w for k, v in adjusted_weights.items()}
+            horizon = 10
+            roll_ic_df = self.calculate_rolling_ic(
+                factors_df, price_series, forward_horizon=horizon, window=126
+            ).shift(horizon).fillna(0.0)  # Shift by horizon so only realized returns are known at t
+
+            weight_df = pd.DataFrame(index=factors_df.index)
+            total_w = pd.Series(0.0, index=factors_df.index)
+            composite = pd.Series(0.0, index=factors_df.index)
+
+            for factor_name, base_w in weights.items():
+                if factor_name == "ml_ensemble":
+                    if ml_score is not None:
+                        aligned_ml = ml_score.reindex(factors_df.index).fillna(0.0)
+                        composite += base_w * aligned_ml
+                        total_w += base_w
+                elif factor_name in factors_df.columns:
+                    ic_series = roll_ic_df[factor_name].clip(lower=0.0) if factor_name in roll_ic_df.columns else 0.0
+                    dyn_w = base_w * (1.0 + ic_series)
+                    weight_df[factor_name] = dyn_w
+                    composite += dyn_w * factors_df[factor_name]
+                    total_w += dyn_w
+
+            composite = composite / (total_w + 1e-8)
+            if supply_chain_modifier != 0.0:
+                composite = composite + float(np.clip(supply_chain_modifier, -0.25, 0.25))
+            return composite.clip(-1.0, 1.0)
 
         total_weight = 0.0
         composite    = pd.Series(0.0, index=factors_df.index)

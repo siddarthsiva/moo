@@ -346,7 +346,7 @@ moo/
 │   └── supply_chain_view.py      # Workstation 06 UI (Breed map, S&D, Sankey, AIS, Costs, News)
 └── tests/
     ├── __init__.py
-    ├── test_all.py               # Comprehensive unit & integration test suite (17 tests)
+    ├── test_all.py               # Comprehensive unit & integration test suite (18 tests)
     └── smoke_test.py             # v2.0 quick smoke test for model pipeline validation
 ```
 

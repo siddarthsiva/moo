@@ -41,9 +41,9 @@ class PerformanceMetrics:
         excess_returns = daily_returns - rf_daily
         sharpe = (excess_returns.mean() / (daily_vol + 1e-8)) * np.sqrt(252.0)
 
-        # 4. Sortino Ratio (Downside deviation)
-        downside_returns = daily_returns[daily_returns < 0.0]
-        downside_vol = downside_returns.std() * np.sqrt(252.0) if len(downside_returns) > 0 else 1e-6
+        # 4. Sortino Ratio (Target Downside Deviation across all days vs Rf)
+        downside_diff = np.minimum(excess_returns.values, 0.0)
+        downside_vol = float(np.sqrt(np.mean(downside_diff ** 2)) * np.sqrt(252.0)) if len(downside_diff) > 0 else 1e-6
         sortino = (excess_returns.mean() * 252.0) / (downside_vol + 1e-8)
 
         # 5. Drawdown Analytics
@@ -69,8 +69,8 @@ class PerformanceMetrics:
             total_trades = len(pnls)
             win_rate = (len(wins) / total_trades) * 100.0 if total_trades > 0 else 0.0
             gross_profit = float(wins.sum()) if len(wins) > 0 else 0.0
-            gross_loss = abs(float(losses.sum())) if len(losses) > 0 else 1e-6
-            profit_factor = gross_profit / gross_loss
+            gross_loss = abs(float(losses.sum())) if len(losses) > 0 else 0.0
+            profit_factor = (gross_profit / gross_loss) if gross_loss > 1e-6 else (99.99 if gross_profit > 0 else 0.0)
 
             avg_pnl = float(pnls.mean())
             avg_win = float(wins.mean()) if len(wins) > 0 else 0.0

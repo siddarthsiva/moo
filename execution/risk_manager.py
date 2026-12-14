@@ -78,10 +78,10 @@ class BovineRiskManager:
         vol = max(asset_volatility, 0.08)
         dollar_vol_per_contract = price * multiplier * vol
 
-        # Optional Half-Kelly conviction multiplier in [0.35, 1.50]
+        # Optional Half-Kelly conviction multiplier in [0.75, 1.50]
         kelly_mult = 1.0
         if use_kelly_sizing and kelly_fraction is not None:
-            kelly_mult = float(np.clip(0.35 + (kelly_fraction * 2.3), 0.35, 1.50))
+            kelly_mult = float(np.clip(0.75 + (kelly_fraction * 1.5), 0.75, 1.50))
 
         # Portfolio target dollar volatility allocation
         target_dollar_vol = (portfolio_equity * self.target_vol) * abs(target_weight) * dd_multiplier * kelly_mult
@@ -127,14 +127,14 @@ class BovineRiskManager:
             if current_price > pos.trailing_high_water:
                 pos.trailing_high_water = current_price
 
-            # If profit is past activation threshold (e.g. 2.0 * ATR), trail stop
-            profit_in_atr = (current_price - pos.entry_price) / (pos.atr_at_entry + 1e-6)
+            # If peak profit passed activation threshold (e.g. 2.0 * ATR), keep Chandelier trail armed
+            profit_in_atr = (pos.trailing_high_water - pos.entry_price) / (pos.atr_at_entry + 1e-6)
             if profit_in_atr >= self.trailing_act:
                 trail_stop = pos.trailing_high_water - (1.5 * current_atr)
                 pos.stop_loss_price = max(pos.stop_loss_price, trail_stop)
 
             if current_price <= pos.stop_loss_price:
-                return True, "TRAILING_STOP", pos.stop_loss_price
+                return True, "TRAILING_STOP" if profit_in_atr >= self.trailing_act else "STOP_LOSS", pos.stop_loss_price
 
         else: # Short position
             # Check Stop Loss
@@ -149,13 +149,13 @@ class BovineRiskManager:
             if current_price < pos.trailing_high_water:
                 pos.trailing_high_water = current_price
 
-            profit_in_atr = (pos.entry_price - current_price) / (pos.atr_at_entry + 1e-6)
+            profit_in_atr = (pos.entry_price - pos.trailing_high_water) / (pos.atr_at_entry + 1e-6)
             if profit_in_atr >= self.trailing_act:
                 trail_stop = pos.trailing_high_water + (1.5 * current_atr)
                 pos.stop_loss_price = min(pos.stop_loss_price, trail_stop)
 
             if current_price >= pos.stop_loss_price:
-                return True, "TRAILING_STOP", pos.stop_loss_price
+                return True, "TRAILING_STOP" if profit_in_atr >= self.trailing_act else "STOP_LOSS", pos.stop_loss_price
 
         return False, "HOLD", pos.stop_loss_price
 

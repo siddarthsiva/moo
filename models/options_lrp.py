@@ -59,10 +59,8 @@ class Black76OptionPricer:
         pdf_d1 = _norm_pdf(d1)
         gamma = disc * pdf_d1 / (F * sigma * sqrt_t)
         vega = disc * F * pdf_d1 * sqrt_t * 0.01  # per 1% vol change
-        theta_annual = -disc * (F * pdf_d1 * sigma) / (2.0 * sqrt_t) - r * (
-            disc * (F * _norm_cdf(d1) - K * _norm_cdf(d2)) if is_call else disc * (K * _norm_cdf(-d2) - F * _norm_cdf(-d1))
-        )
-        # Note: Black-76 theta sign already handles carry via -r*option_price
+        # Black-76 dV/dt = -e^{-rT} F n(d1) sigma / (2 sqrt(T)) + r * V
+        theta_annual = -disc * (F * pdf_d1 * sigma) / (2.0 * sqrt_t) + r * price
         theta_daily = theta_annual / 365.0
 
         mult = COMMODITY_SPECS.get(symbol, COMMODITY_SPECS["LE=F"]).point_value
@@ -88,6 +86,10 @@ class Black76OptionPricer:
         option_type: str = "put",
     ) -> float:
         """Solves for Black-76 implied volatility via bisection."""
+        disc = math.exp(-risk_free_rate * max(time_to_expiry_years, 1e-5))
+        intrinsic = disc * max(futures_price - strike, 0.0) if option_type.lower().startswith("c") else disc * max(strike - futures_price, 0.0)
+        if market_price <= intrinsic + 1e-6:
+            return 0.01
         lo, hi = 0.01, 2.50
         for _ in range(50):
             mid = 0.5 * (lo + hi)
