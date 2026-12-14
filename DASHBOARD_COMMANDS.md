@@ -1,8 +1,8 @@
-# Project MOO // Dashboard Control Guide — v2.2
+# Project MOO // Workstation Control Guide — v2.2
 
-This document outlines all commands and procedures to **start up**, **access**, **shut down**, and **troubleshoot** the Bloomberg Terminal-style Streamlit quantitative dashboard (`ui/app.py`).
+This document outlines all commands and procedures to **start up**, **access**, **shut down**, and **troubleshoot** the institutional quantitative Streamlit workstation (`ui/app.py`).
 
-> **v2.2 Feature Note:** The dashboard now runs the 7-factor alpha engine (incl. Corn Velocity, MACD/Bollinger Squeeze/CMO, stacked 3-learner ML ensemble, and optional supply-chain conditioning), live USDM/NOAA/USDA AMS telemetry fallbacks, an interactive `CMD>` command bar, multi-asset portfolio backtesting with Kelly sizing & CME roll friction, HTML/CSV exports, live ML artifact diagnostics & calibration curves, and Black-76 Options / USDA LRP hedging (`[08] OPTIONS & LRP HEDGE`).
+> **v2.2 Feature Note:** The workstation runs the 7-factor alpha engine (incl. Corn Velocity, MACD/Bollinger Squeeze/CMO, stacked 3-learner ML ensemble, and optional supply-chain conditioning), live USDM/NOAA/USDA AMS telemetry fallbacks, an interactive `QUICK COMMAND` bar, multi-asset portfolio backtesting with Kelly sizing & CME roll friction, HTML/CSV exports, live ML artifact diagnostics & calibration curves, and Black-76 Options / USDA LRP hedging (`08 // OPTIONS & LRP`).
 
 ---
 
@@ -98,31 +98,30 @@ Once started, open any web browser and navigate to:
 - **Local:** [http://localhost:8501](http://localhost:8501) or [http://127.0.0.1:8501](http://127.0.0.1:8501)
 - **Network (if bound to 0.0.0.0):** `http://<your-machine-ip>:8501`
 
-### The 6 Bloomberg Terminal Workstations:
-1. **`01 // LIVE COCKPIT`**: Real-time institutional trading desk featuring the 8-asset Quote Board (`BQ <GO>`), Fundamental & ENSO Telemetry Strip (`AGRI DES <GO>`), Multi-Horizon Trend Matrix (`TREND <GO>`), 12 interactive Plotly charts (`GP <GO>`, `CRUSH <GO>`, `CORR <GO>`, `ANR <GO>`, `FWD <GO>`, `VOL <GO>`, `COF <GO>`, `PACK <GO>`, `COT <GO>`, `SPRD <GO>`, `MD <GO>`, `STRESS <GO>`), Risk Telemetry (`MARG <GO>`), Factor Decomposition, Execution Dispatch Ticket (`OMON <GO>`), Order Blotter (`BLOT <GO>`), and Live Bovine News Wire (`NEWS <GO>`).
-2. **`02 // STRATEGY BACKTESTER`**: Event-driven backtester (`BTST <GO>`) simulating single-asset Directional, Feeder/Live Cattle Spread Trading, and Multi-Asset Portfolio (`LE+GF+ZC+HE`) modes. Includes Walk-Forward ML Alpha (`v2.0`), Dynamic IC Re-weighting (`v2.0`), Half-Kelly Sizing, CME Bi-Monthly Roll Friction, and Supply-Chain Conditioning toggles, plus Signal Dynamics & Half-Kelly Sizing (`KELLY <GO>`), Rolling 6-Month Information Coefficient (`IC <GO>`), 14 tear-sheet metrics, monthly returns matrix, and HTML/CSV report exports.
-3. **`03 // FACTOR RESEARCH`**: Eight dedicated research panes (`ANR <GO>`) covering `[01] CATTLE CRUSH SPREAD`, `[02] CFTC COT POSITIONING`, `[03] BIOLOGICAL SEASONALITY`, `[04] DROUGHT & MACRO DXY`, `[05] ENSO ONI CLIMATOLOGY`, `[06] CORN VELOCITY SPREAD (v2.0)`, `[07] ML ENSEMBLE ARCHITECTURE (v2.0)` (with live artifact OOS diagnostics & reliability curve), and `[08] OPTIONS & LRP HEDGE` (Black-76 Greeks & USDA LRP/collar payoff curves).
-4. **`04 // PAPER PORTFOLIO`**: Live simulated portfolio accounting (`PORT <GO>`) tracking cash, equity, portfolio margin utilization, broker adapter status, open position brackets (`POS <GO>`), trade execution history (`BLOT <GO>`) with CSV export, and recent signal/drawdown alerts (`ALERT <GO>`).
-5. **`05 // CME SPECS & ARCH`**: Contract specifications matrix (`DES <GO>`) for all 8 instruments, plus architecture documentation for the 100% free data pipeline.
-6. **`06 // GLOBAL SUPPLY CHAIN & AIS`**: Physical commodity, maritime AIS fleet tracking, and industry economics desk (`SUPP <GO>`). Features 6 sub-panes:
-   - `01 // BREED & HERD GEOGRAPHY [GEOG]`: Country-by-country breakdown of cattle varieties (Angus, Nelore, Wagyu, Brahman, Carabeef, Charolais, Holstein), herd census, carcass yields, and grain-fed vs pasture ratios on an interactive global map.
-   - `02 // SUPPLY & DEMAND MATRIX [SND]`: Surplus vs deficit heatmaps, US herd liquidation vs Brazil expansion, pasture drought stress, and biosecurity/quarantine alerts (FMD, BSE, screwworm).
-   - `03 // TRADE CORRIDORS & SANKEY [FLOW]`: 3-tier interactive Plotly Sankey diagram (Origin $\to$ Commodity $\to$ Destination), bilateral trade matrices, and transport logistics breakdown.
-   - `04 // MARITIME AIS FLEET TRACKER [SHIP]`: Real-time interactive AIS world map tracking 15 flagship livestock carrier vessels (*Ocean Drover*, *Nada*, *Al Kuwait*, *Brahman Express*, etc.), choke point alerts (Suez, Bab-el-Mandeb, Malacca, Gibraltar), and onboard animal welfare telemetry (fodder days, water desalination, ventilation ACH, heat stress THI).
-   - `05 // INDUSTRY COST WATERFALL [COST]`: Interactive scenario modelers for marine mortality insurance (1.4%–3.8% with war risk and heat stress surcharges), feedlot cost-of-gain ($/lb), meat packer processing margins, 40ft reefer container freight, and end-to-end calf-to-retail supply chain cost waterfalls.
-   - `06 // GLOBAL BOVINE NEWS WIRE [NEWS]`: Real-time agribusiness wire with sentiment classification (bullish/bearish/neutral), market impact ratings (**HIGH** / **MED** / **LOW**), category filters, and live RSS headline streaming.
+### The 6 Institutional Workstations:
+1. **`01 // LIVE COCKPIT`**: Real-time institutional trading desk featuring the 8-asset Quote Board, Fundamental & ENSO Telemetry Strip, Multi-Horizon Trend Matrix, 12 interactive Plotly charts, Risk Telemetry, 7-Factor Decomposition, Execution Dispatch Ticket, Order Blotter, and Real-Time Bovine News Wire.
+2. **`02 // STRATEGY BACKTESTER`**: Event-driven backtester simulating single-asset Directional, Feeder/Live Cattle Spread Trading, and Multi-Asset Portfolio (`LE+GF+ZC+HE`) modes. Includes Walk-Forward ML Alpha, Dynamic IC Re-weighting, Half-Kelly Sizing, CME Bi-Monthly Roll Friction, and Supply-Chain Conditioning toggles, plus Signal Dynamics & Half-Kelly Sizing, Rolling 6-Month Information Coefficient (IC), 14 tear-sheet metrics, monthly returns matrix, and HTML/CSV report exports.
+3. **`03 // FACTOR RESEARCH`**: Eight dedicated research panes covering `01 // CRUSH SPREAD`, `02 // CFTC COT`, `03 // SEASONALITY`, `04 // DROUGHT & DXY`, `05 // ENSO ONI`, `06 // CORN VELOCITY`, `07 // ML ENSEMBLE` (with live artifact OOS diagnostics & reliability curve), and `08 // OPTIONS & LRP` (Black-76 Greeks & USDA LRP/collar payoff curves).
+4. **`04 // PAPER PORTFOLIO`**: Live simulated portfolio accounting tracking cash, equity, portfolio margin utilization, broker adapter status, open position brackets, trade execution history with CSV export, and recent signal/drawdown alerts.
+5. **`05 // CME SPECS & ARCH`**: Contract specifications matrix for all 8 instruments, plus architecture documentation for the open-source public data pipeline.
+6. **`06 // GLOBAL SUPPLY CHAIN & AIS`**: Physical commodity, maritime AIS fleet tracking, and industry economics desk. Features 6 sub-panes:
+   - `01 // BREED & HERD GEOGRAPHY`: Country-by-country breakdown of cattle varieties (Angus, Nelore, Wagyu, Brahman, Carabeef, Charolais, Holstein), herd census, carcass yields, and grain-fed vs pasture ratios on an interactive global map.
+   - `02 // SUPPLY & DEMAND MATRIX`: Surplus vs deficit heatmaps, US herd liquidation vs Brazil expansion, pasture drought stress, and biosecurity/quarantine alerts (FMD, BSE, screwworm).
+   - `03 // TRADE CORRIDORS & SANKEY`: 3-tier interactive Plotly Sankey diagram (Origin $\to$ Commodity $\to$ Destination), bilateral trade matrices, and transport logistics breakdown.
+   - `04 // MARITIME AIS FLEET TRACKER`: Real-time interactive AIS world map tracking 15 flagship livestock carrier vessels (*Ocean Drover*, *Nada*, *Al Kuwait*, *Brahman Express*, etc.), choke point alerts (Suez, Bab-el-Mandeb, Malacca, Gibraltar), and onboard animal welfare telemetry (fodder days, water desalination, ventilation ACH, heat stress THI).
+   - `05 // INDUSTRY COST WATERFALL`: Interactive scenario modelers for marine mortality insurance (1.4%–3.8% with war risk and heat stress surcharges), feedlot cost-of-gain ($/lb), meat packer processing margins, 40ft reefer container freight, and end-to-end calf-to-retail supply chain cost waterfalls.
+   - `06 // GLOBAL BOVINE NEWS WIRE`: Real-time agribusiness wire with sentiment classification (bullish/bearish/neutral), market impact ratings (**HIGH** / **MED** / **LOW**), category filters, and live RSS headline streaming.
 
-### Sidebar Controls & Function Keys:
-- **Interactive `CMD> TERMINAL GO` & Workspace Navigation:** Type terminal commands (`BQ`, `BTST`, `ANR`, `PORT`, `DES`, `SUPP`, `LE`, `GF`) or use the radio selector / `[F2]`–`[F11]` quick-jump buttons for the 6 workspaces above.
+### Sidebar Controls & Navigation:
+- **Interactive `QUICK COMMAND` & Workspace Navigation:** Type commands (`BQ`, `BTST`, `ANR`, `PORT`, `DES`, `SUPP`, `LE`, `GF`) or use the radio selector / quick-jump workspace buttons for the 6 workspaces above.
 - **Market Data Feed Configuration:**
   - **`Live Yahoo Finance Feeds` (Toggle):** Switches between live real-time continuous futures quotes (CME: `LE=F`, `GF=F`, `HE=F`, `DC=F`; CBOT: `ZC=F`, `ZM=F`; NYMEX: `CL=F`; ICE: `DX-Y.NYB`) and local benchmark data.
   - **`🔄 REFRESH LIVE DATA` (Button):** Force-clears Streamlit data cache (`st.cache_data.clear()`) and immediately pulls the latest market quotes and candles.
-  - **Data Feed Status Badge:** Live telemetry indicator displaying `● LIVE YAHOO FEED [YYYY-MM-DD]` in terminal green or `● BENCHMARK CACHE` in amber.
+  - **Data Feed Status Badge:** Live telemetry indicator displaying `● LIVE MARKET FEED [YYYY-MM-DD]` in emerald or `● BENCHMARK CACHE` in gold.
   - **Cache Invalidation TTL:** 300-second (5-minute) automated cache cycle ensuring live quote currency without incurring cloud rate-limiting.
 - **Climatology Compensation Engine:** Dropdown to toggle active climate regimes (`Super El Niño`, `El Niño`, `Neutral`, `La Niña`).
-- **Apply Regime Factor Weights `[F4]`:** Instantly sets recommended alpha weights for the active climate regime.
-- **Factor Weight Sliders:** Real-time continuous adjustment of all 7 factor allocations (`Crush / Feedlot Spread`, `CFTC Smart Money COT`, `Biological Seasonality`, `Drought & Macro DXY`, `Kalman + MACD + Squeeze`, `Corn Price Velocity (v2.0)`, and `Stacked ML Ensemble Alpha`).
-- **Bloomberg Function Keys:** Navigation shortcuts in top header (`[F1: HELP]` to `[F12: VaR]`).
+- **Apply Regime Factor Weights:** Instantly sets recommended alpha weights for the active climate regime.
+- **Factor Weight Sliders:** Real-time continuous adjustment of all 7 factor allocations (`Crush / Feedlot Spread`, `CFTC Smart Money COT`, `Biological Seasonality`, `Drought & Macro DXY`, `Kalman + MACD + Squeeze`, `Corn Price Velocity`, and `Stacked ML Ensemble Alpha`).
 
 ### Multi-Display & Universal Device Responsive Design:
 The dashboard features an adaptive, cross-device CSS grid and fluid typography engine designed to look and function on any screen resolution:
@@ -244,9 +243,9 @@ python tests/smoke_test.py
   - Press `F12` in Chrome/Edge/Firefox to open Developer Tools.
   - Press `Ctrl + Shift + M` (`Cmd + Shift + M` on macOS) to activate Responsive Device Toolbar.
   - Select preset dimensions (e.g. *iPhone 14 Pro*, *iPad Air*, *Nest Hub*, or *4K Ultra HD*).
-  - The dashboard CSS automatically triggers adaptive grids (`.bbg-kpi-grid`, `.bbg-metrics-deck`) and chart auto-stacking.
+  - The dashboard CSS automatically triggers adaptive grids (`.desk-kpi-grid`, `.desk-metrics-deck`) and chart auto-stacking.
 - **UTF-8 Character Display Issues (Windows)**:
-  If Bloomberg UI Unicode box characters render improperly in the terminal:
+  If Unicode box characters render improperly in the terminal:
   ```powershell
   $env:PYTHONUTF8 = "1"
   python main.py --mode dashboard
@@ -260,9 +259,9 @@ python tests/smoke_test.py
 
 ---
 
-## 9. 100% Free Cloud Hosting (Streamlit Community Cloud)
+## 9. Cloud Deployment (Streamlit Community Cloud)
 
-Project MOO can be hosted **100% free forever** on Streamlit Community Cloud with **no credit card required, no trial periods, and automated CI/CD re-deployments on Git push**.
+Project MOO is pre-configured for automated Git-push deployments on Streamlit Community Cloud.
 
 ### Step-by-Step Deployment:
 
@@ -283,7 +282,7 @@ Project MOO can be hosted **100% free forever** on Streamlit Community Cloud wit
    - Click **Deploy!**
 
 3. **Runtime Configuration & Cloud Optimization:**
-   - **Pre-configured Theme & Server:** Included in `.streamlit/config.toml` (enforces Bloomberg terminal pure black background `#000000`, amber accent `#ff9900`, monospace font, and headless execution).
+   - **Pre-configured Theme & Server:** Included in `.streamlit/config.toml` (enforces deep slate-obsidian background `#090d16`, gold accent `#e5a93c`, and headless execution).
    - **Parquet Support:** `pyarrow>=14.0.0` is specified in `requirements.txt` to enable high-speed parquet parsing on Debian cloud containers.
    - **Continuous Live Market Updates:** The hosted dashboard connects to Yahoo Finance directly with a 5-minute cache TTL (`ttl=300`), pulling fresh price action whenever users interact with the dashboard.
    - **Zero-Downtime Continuous Deployment:** Any commit pushed to your GitHub repository automatically triggers an instantaneous build and hot-reload on Streamlit Community Cloud.

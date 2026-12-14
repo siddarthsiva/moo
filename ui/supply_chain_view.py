@@ -20,18 +20,18 @@ from data.news_engine import AgribusinessNewsWireEngine
 from factors.industry_costs import BovineIndustryCostEngine
 
 
-def render_bbg_header(title: str, cmd: str = "SUPP <GO>", status: str = "GLOBAL AIS: 15 SHIPS"):
-    """Renders authentic Bloomberg terminal top header."""
-    now_utc = datetime.now().strftime("%Y-%m-%d %H:%M:%S UTC")
+def render_desk_header(title: str, cmd: str = "DESK: SUPPLY CHAIN", status: str = "GLOBAL AIS: 15 SHIPS"):
+    """Renders institutional workstation top header."""
+    now_utc = datetime.now().strftime("%Y-%m-%d %H:%M UTC")
     html = (
-        f"<div class='bbg-header'>"
-        f"<div class='bbg-header-title'>"
-        f"<span style='color:#ff9900;'>■</span> {title}"
+        f"<div class='desk-header'>"
+        f"<div class='desk-header-title'>"
+        f"<span style='color:#e5a93c;'>◆</span> {title}"
         f"</div>"
-        f"<div class='bbg-header-badges'>"
-        f"<span class='bbg-cmd-badge'>{cmd}</span>"
-        f"<span class='bbg-status-badge'>● {status}</span>"
-        f"<span class='bbg-time-badge'>TIME: {now_utc}</span>"
+        f"<div class='desk-header-badges'>"
+        f"<span class='desk-cmd-badge'>{cmd}</span>"
+        f"<span class='desk-status-badge'>● {status}</span>"
+        f"<span class='desk-time-badge'>{now_utc}</span>"
         f"</div>"
         f"</div>"
     )
@@ -39,29 +39,29 @@ def render_bbg_header(title: str, cmd: str = "SUPP <GO>", status: str = "GLOBAL 
 
 
 def apply_dark_theme(fig, title: str = "", height: int = 420):
-    """Applies Bloomberg terminal dark styling to Plotly figures."""
+    """Applies unified institutional dark slate styling to Plotly figures."""
     fig.update_layout(
         template="plotly_dark",
-        paper_bgcolor="#05070a",
-        plot_bgcolor="#05070a",
+        paper_bgcolor="#0d1320",
+        plot_bgcolor="#0d1320",
         height=height,
         autosize=True,
         title=dict(
             text=title if title else None,
-            font=dict(size=11, color="#ff9900", family="'Roboto Mono', monospace"),
-            x=0.01,
-            y=0.98
+            font=dict(size=12, color="#e5a93c", family="'Inter', sans-serif"),
+            x=0.015,
+            y=0.97
         ) if title else None,
-        font=dict(family="'Roboto Mono', monospace", size=9, color="#b0b5c0"),
-        margin=dict(l=35, r=20, t=35 if title else 20, b=30),
+        font=dict(family="'JetBrains Mono', monospace", size=10, color="#cbd5e1"),
+        margin=dict(l=40, r=24, t=42 if title else 24, b=46),
         legend=dict(
-            bgcolor="rgba(10, 12, 16, 0.8)",
-            bordercolor="#202430",
+            bgcolor="rgba(17, 24, 39, 0.85)",
+            bordercolor="#263244",
             borderwidth=1,
-            font=dict(size=8.5, color="#b0b5c0"),
+            font=dict(size=9, color="#cbd5e1"),
             orientation="h",
             yanchor="top",
-            y=-0.12,
+            y=-0.14,
             xanchor="center",
             x=0.5
         )
@@ -71,8 +71,8 @@ def apply_dark_theme(fig, title: str = "", height: int = 420):
 
 def render_global_supply_chain_workstation():
     """Main rendering entrypoint for Workstation 06."""
-    render_bbg_header(
-        "06 // GLOBAL BOVINE PHYSICAL SUPPLY CHAIN, MARITIME AIS & INDUSTRY ECONOMICS [SUPP <GO>]",
+    render_desk_header(
+        "06 // GLOBAL BOVINE PHYSICAL SUPPLY CHAIN, MARITIME AIS & INDUSTRY ECONOMICS",
         cmd="PHYSICAL COMMODITY & FLEET DESK",
         status="TELEMETRY: VERIFIED"
     )
@@ -87,12 +87,12 @@ def render_global_supply_chain_workstation():
 
     # Sub-tabs navigation
     tab_geog, tab_snd, tab_flow, tab_ship, tab_cost, tab_news = st.tabs([
-        "01 // BREED & HERD GEOGRAPHY [GEOG]",
-        "02 // SUPPLY & DEMAND MATRIX [SND]",
-        "03 // TRADE CORRIDORS & SANKEY [FLOW]",
-        "04 // MARITIME AIS FLEET TRACKER [SHIP]",
-        "05 // INDUSTRY COST WATERFALL [COST]",
-        "06 // GLOBAL BOVINE NEWS WIRE [NEWS]"
+        "01 // BREED & HERD GEOGRAPHY",
+        "02 // SUPPLY & DEMAND MATRIX",
+        "03 // TRADE CORRIDORS & SANKEY",
+        "04 // MARITIME AIS FLEET TRACKER",
+        "05 // INDUSTRY COST WATERFALL",
+        "06 // GLOBAL BOVINE NEWS WIRE"
     ])
 
     # -------------------------------------------------------------------------
@@ -107,36 +107,36 @@ def render_global_supply_chain_workstation():
         # Metrics Deck
         st.markdown(
             f"""
-            <div class='bbg-metrics-deck'>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>TOTAL TRACKED HERD</div>
-                    <div class='bbg-metric-val'>{total_herd:,.1f} M</div>
-                    <div class='bbg-kpi-sub'>GLOBAL HEADCOUNT</div>
+            <div class='desk-metrics-deck'>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>TOTAL TRACKED HERD</div>
+                    <div class='desk-metric-val'>{total_herd:,.1f} M</div>
+                    <div class='desk-kpi-sub'>GLOBAL HEADCOUNT</div>
                 </div>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>TOTAL BEEF PRODUCTION</div>
-                    <div class='bbg-metric-val'>{total_prod:,.0f}K MT</div>
-                    <div class='bbg-kpi-sub'>CARCASS WEIGHT EQUIV</div>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>TOTAL BEEF PRODUCTION</div>
+                    <div class='desk-metric-val'>{total_prod:,.0f}K MT</div>
+                    <div class='desk-kpi-sub'>CARCASS WEIGHT EQUIV</div>
                 </div>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>LARGEST PRODUCER</div>
-                    <div class='bbg-metric-val'>{top_prod_nation}</div>
-                    <div class='bbg-kpi-sub'>12,150K MT CWE / YR</div>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>LARGEST PRODUCER</div>
+                    <div class='desk-metric-val'>{top_prod_nation}</div>
+                    <div class='desk-kpi-sub'>12,150K MT CWE / YR</div>
                 </div>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>LARGEST EXPORT HUB</div>
-                    <div class='bbg-metric-val'>BRAZIL</div>
-                    <div class='bbg-kpi-sub'>3,350K MT EXPORTS</div>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>LARGEST EXPORT HUB</div>
+                    <div class='desk-metric-val'>BRAZIL</div>
+                    <div class='desk-kpi-sub'>3,350K MT EXPORTS</div>
                 </div>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>DOMINANT GLOBAL BREEDS</div>
-                    <div class='bbg-metric-val'>ANGUS / NELORE</div>
-                    <div class='bbg-kpi-sub'>TEMPERATE & ZEBU HUBS</div>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>DOMINANT GLOBAL BREEDS</div>
+                    <div class='desk-metric-val'>ANGUS / NELORE</div>
+                    <div class='desk-kpi-sub'>TEMPERATE & ZEBU HUBS</div>
                 </div>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>MONITORED PRODUCERS</div>
-                    <div class='bbg-metric-val'>{len(prod_df)} NATIONS</div>
-                    <div class='bbg-kpi-sub'>100% CENSUS COVERAGE</div>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>MONITORED PRODUCERS</div>
+                    <div class='desk-metric-val'>{len(prod_df)} NATIONS</div>
+                    <div class='desk-kpi-sub'>100% CENSUS COVERAGE</div>
                 </div>
             </div>
             """,
@@ -168,19 +168,19 @@ def render_global_supply_chain_workstation():
             ),
             mode="markers+text",
             textposition="top center",
-            textfont=dict(family="'Roboto Mono', monospace", size=8.5, color="#d1d4dc"),
+            textfont=dict(family="'JetBrains Mono', monospace", size=8.5, color="#e2e8f0"),
             marker=dict(
                 size=np.sqrt(prod_df["BEEF PROD (1K MT)"]) * 0.75 + 10,
                 color=prod_df["HERD (M Head)"],
                 colorscale="YlOrRd",
                 showscale=True,
                 colorbar=dict(
-                    title=dict(text="Herd (M)", font=dict(size=9, color="#ff9900")),
-                    tickfont=dict(size=8, color="#848e9c"),
+                    title=dict(text="Herd (M)", font=dict(size=9.5, color="#e5a93c")),
+                    tickfont=dict(size=8.5, color="#94a3b8"),
                     thickness=10,
                     len=0.7
                 ),
-                line=dict(width=1.5, color="#ff9900"),
+                line=dict(width=1.5, color="#e5a93c"),
                 opacity=0.88
             )
         ))
@@ -188,33 +188,38 @@ def render_global_supply_chain_workstation():
         fig_map.update_geos(
             projection_type="natural earth",
             showcoastlines=True,
-            coastlinecolor="#202430",
+            coastlinecolor="#263244",
             showland=True,
-            landcolor="#0e1117",
+            landcolor="#111827",
             showocean=True,
-            oceancolor="#05070a",
+            oceancolor="#090d16",
             showcountries=True,
-            countrycolor="#1c202a",
-            bgcolor="#05070a"
+            countrycolor="#1e293b",
+            bgcolor="#0d1320"
         )
-        apply_dark_theme(fig_map, title="GLOBAL CATTLE PRODUCTION & HERD DENSITY WORLD MAP [GEOG <GO>]", height=450)
+        apply_dark_theme(fig_map, title="GLOBAL CATTLE PRODUCTION & HERD DENSITY WORLD MAP", height=450)
         st.plotly_chart(fig_map, width="stretch", config={"displayModeBar": False})
 
         # Columns: Left Summary Table, Right Country Dossier Inspector
         c_left, c_right = st.columns([7, 5])
         with c_left:
-            st.markdown("<div class='bbg-section-title'>GLOBAL PRODUCER CENSUS & BREED COMPOSITION</div>", unsafe_allow_html=True)
+            st.markdown("<div class='desk-section-title'>GLOBAL PRODUCER CENSUS & BREED COMPOSITION</div>", unsafe_allow_html=True)
             display_cols = ["CODE", "COUNTRY", "HERD (M Head)", "BEEF PROD (1K MT)", "EXPORTS (1K MT)", "IMPORTS (1K MT)", "CARCASS WT (LBS)", "PRIMARY BREEDS"]
             st.dataframe(prod_df[display_cols], hide_index=True, width="stretch")
 
         with c_right:
-            st.markdown("<div class='bbg-section-title'>COUNTRY DOSSIER INSPECTOR</div>", unsafe_allow_html=True)
-            sel_country = st.selectbox("Select Country", options=prod_df["CODE"].tolist(), index=0, format_func=lambda x: f"{x} - {prod_engine.get_country_detail(x)['name']}")
+            st.markdown("<div class='desk-section-title'>COUNTRY DOSSIER INSPECTOR</div>", unsafe_allow_html=True)
+            sel_country = st.selectbox(
+                "Select Country",
+                options=prod_df["CODE"].tolist(),
+                index=0,
+                format_func=lambda x: f"{x} - {(prod_engine.get_country_detail(x) or {}).get('name', x)}"
+            )
             c_meta = prod_engine.get_country_detail(sel_country)
 
             if c_meta:
                 with st.container(border=True):
-                    st.markdown(f"<div style='font-size:14px; font-weight:700; color:#ff9900;'>{c_meta['name'].upper()} [{sel_country}]</div>", unsafe_allow_html=True)
+                    st.markdown(f"<div style='font-size:14px; font-weight:700; color:#e5a93c;'>{c_meta['name'].upper()} [{sel_country}]</div>", unsafe_allow_html=True)
                     st.caption(f"Trade Role: {c_meta['trade_role']} | FMD Status: {c_meta['fmd_status']}")
 
                     d_col1, d_col2, d_col3 = st.columns(3)
@@ -236,7 +241,7 @@ def render_global_supply_chain_workstation():
 
         # Global Cattle Breed Taxonomy Reference Table
         with st.container(border=True):
-            st.markdown("<div class='bbg-section-title'>INSTITUTIONAL BOVINE BREED TAXONOMY & COMMERCIAL SPECIFICATIONS</div>", unsafe_allow_html=True)
+            st.markdown("<div class='desk-section-title'>INSTITUTIONAL BOVINE BREED TAXONOMY & COMMERCIAL SPECIFICATIONS</div>", unsafe_allow_html=True)
             breed_df = prod_engine.get_breed_taxonomy_df()
             st.dataframe(breed_df, hide_index=True, width="stretch")
 
@@ -246,39 +251,38 @@ def render_global_supply_chain_workstation():
     with tab_snd:
         sd_df = sd_engine.get_sd_overview_df()
 
-        # Metrics Deck
         st.markdown(
             """
-            <div class='bbg-metrics-deck'>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>HIGHEST SURPLUS HUB</div>
-                    <div class='bbg-metric-val'>BRAZIL (+95)</div>
-                    <div class='bbg-kpi-sub'>RECORD FEMALE CULLING</div>
+            <div class='desk-metrics-deck'>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>HIGHEST SURPLUS HUB</div>
+                    <div class='desk-metric-val'>BRAZIL (+95)</div>
+                    <div class='desk-kpi-sub'>RECORD FEMALE CULLING</div>
                 </div>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>CRITICAL DEFICIT HUB</div>
-                    <div class='bbg-metric-val'>USA (-74 NET)</div>
-                    <div class='bbg-kpi-sub'>73-YR HERD LOW / EXTREME TIGHTNESS</div>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>CRITICAL DEFICIT HUB</div>
+                    <div class='desk-metric-val'>USA (-74 NET)</div>
+                    <div class='desk-kpi-sub'>73-YR HERD LOW / EXTREME TIGHTNESS</div>
                 </div>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>WORLD LARGEST IMPORTER</div>
-                    <div class='bbg-metric-val'>CHINA (3,650K MT)</div>
-                    <div class='bbg-kpi-sub'>32.5% IMPORT DEPENDENCY</div>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>WORLD LARGEST IMPORTER</div>
+                    <div class='desk-metric-val'>CHINA (3,650K MT)</div>
+                    <div class='desk-kpi-sub'>32.5% IMPORT DEPENDENCY</div>
                 </div>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>HIGHEST BEEF INTAKE</div>
-                    <div class='bbg-metric-val'>ARGENTINA (48.5 KG)</div>
-                    <div class='bbg-kpi-sub'>PER CAPITA / YEAR</div>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>HIGHEST BEEF INTAKE</div>
+                    <div class='desk-metric-val'>ARGENTINA (48.5 KG)</div>
+                    <div class='desk-kpi-sub'>PER CAPITA / YEAR</div>
                 </div>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>LIVE CATTLE DEMAND HUB</div>
-                    <div class='bbg-metric-val'>INDONESIA / EGYPT</div>
-                    <div class='bbg-kpi-sub'>HALAL SLAUGHTER & FEEDLOTS</div>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>LIVE CATTLE DEMAND HUB</div>
+                    <div class='desk-metric-val'>INDONESIA / EGYPT</div>
+                    <div class='desk-kpi-sub'>HALAL SLAUGHTER & FEEDLOTS</div>
                 </div>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>HERD EXPANSION LEADER</div>
-                    <div class='bbg-metric-val'>AUSTRALIA (+75)</div>
-                    <div class='bbg-kpi-sub'>POST-DROUGHT REBUILD COMPLETE</div>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>HERD EXPANSION LEADER</div>
+                    <div class='desk-metric-val'>AUSTRALIA (+75)</div>
+                    <div class='desk-kpi-sub'>POST-DROUGHT REBUILD COMPLETE</div>
                 </div>
             </div>
             """,
@@ -287,42 +291,39 @@ def render_global_supply_chain_workstation():
 
         st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
 
-        # Charts: Net Balance and Herd Phase
         sd_col1, sd_col2 = st.columns(2)
         with sd_col1:
             fig_sd_bal = go.Figure()
-            colors_sd = ["#00ff66" if val >= 0 else "#ff3b30" for val in sd_df["NET BALANCE (SD DIFF)"]]
+            colors_sd = ["#10b981" if val >= 0 else "#ef4444" for val in sd_df["NET BALANCE (SD DIFF)"]]
             fig_sd_bal.add_trace(go.Bar(
                 x=sd_df["COUNTRY"],
                 y=sd_df["NET BALANCE (SD DIFF)"],
-                marker=dict(color=colors_sd, line=dict(color="#1e222d", width=1)),
+                marker=dict(color=colors_sd, line=dict(color="#1e293b", width=1)),
                 hovertemplate="<b>%{x}</b><br>Net Imbalance: %{y}<extra></extra>"
             ))
-            fig_sd_bal.add_hline(y=0, line_dash="dash", line_color="#848e9c")
+            fig_sd_bal.add_hline(y=0, line_dash="dash", line_color="#64748b")
             apply_dark_theme(fig_sd_bal, title="NET SUPPLY-DEMAND TENSION SPREAD (SUPPLY - DEMAND SCORE)", height=380)
             st.plotly_chart(fig_sd_bal, width="stretch", config={"displayModeBar": False})
 
         with sd_col2:
             fig_phase = go.Figure()
-            colors_phase = ["#00ff66" if val >= 0 else "#ff3b30" for val in sd_df["HERD PHASE SCORE"]]
+            colors_phase = ["#10b981" if val >= 0 else "#ef4444" for val in sd_df["HERD PHASE SCORE"]]
             fig_phase.add_trace(go.Bar(
                 x=sd_df["COUNTRY"],
                 y=sd_df["HERD PHASE SCORE"],
-                marker=dict(color=colors_phase, line=dict(color="#1e222d", width=1)),
+                marker=dict(color=colors_phase, line=dict(color="#1e293b", width=1)),
                 hovertemplate="<b>%{x}</b><br>Herd Phase: %{y} (-100 Liquidation to +100 Retention)<extra></extra>"
             ))
-            fig_phase.add_hline(y=0, line_dash="dash", line_color="#848e9c")
+            fig_phase.add_hline(y=0, line_dash="dash", line_color="#64748b")
             apply_dark_theme(fig_phase, title="NATIONAL HERD CYCLE PHASE (-100 LIQUIDATION / +100 RETENTION)", height=380)
             st.plotly_chart(fig_phase, width="stretch", config={"displayModeBar": False})
 
-        # Detailed S&D Scorecard Table
         with st.container(border=True):
-            st.markdown("<div class='bbg-section-title'>GLOBAL REGIONAL SUPPLY / DEMAND BALANCE SCORECARD</div>", unsafe_allow_html=True)
+            st.markdown("<div class='desk-section-title'>GLOBAL REGIONAL SUPPLY / DEMAND BALANCE SCORECARD</div>", unsafe_allow_html=True)
             st.dataframe(sd_df, hide_index=True, width="stretch")
 
-        # Biosecurity Alerts Table
         with st.container(border=True):
-            st.markdown("<div class='bbg-section-title'>ACTIVE BIOSECURITY, PHYTOSANITARY & QUARANTINE PROTOCOLS</div>", unsafe_allow_html=True)
+            st.markdown("<div class='desk-section-title'>ACTIVE BIOSECURITY, PHYTOSANITARY & QUARANTINE PROTOCOLS</div>", unsafe_allow_html=True)
             bio_df = sd_engine.get_biosecurity_alerts_df()
             st.dataframe(bio_df, hide_index=True, width="stretch")
 
@@ -336,36 +337,36 @@ def render_global_supply_chain_workstation():
 
         st.markdown(
             f"""
-            <div class='bbg-metrics-deck'>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>TOTAL BILATERAL VOLUME</div>
-                    <div class='bbg-metric-val'>{total_trade_vol:,.0f}K MT</div>
-                    <div class='bbg-kpi-sub'>ANNUAL MONITORED SHIPMENTS</div>
+            <div class='desk-metrics-deck'>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>TOTAL BILATERAL VOLUME</div>
+                    <div class='desk-metric-val'>{total_trade_vol:,.0f}K MT</div>
+                    <div class='desk-kpi-sub'>ANNUAL MONITORED SHIPMENTS</div>
                 </div>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>ESTIMATED CARGO VALUE</div>
-                    <div class='bbg-metric-val'>${total_trade_val/1000.0:,.2f} B</div>
-                    <div class='bbg-kpi-sub'>USD TOTAL COMMODITY VALUE</div>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>ESTIMATED CARGO VALUE</div>
+                    <div class='desk-metric-val'>${total_trade_val/1000.0:,.2f} B</div>
+                    <div class='desk-kpi-sub'>USD TOTAL COMMODITY VALUE</div>
                 </div>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>LARGEST EXPORT CORRIDOR</div>
-                    <div class='bbg-metric-val'>BRAZIL » CHINA</div>
-                    <div class='bbg-kpi-sub'>1,450K MT ($6.8B USD)</div>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>LARGEST EXPORT CORRIDOR</div>
+                    <div class='desk-metric-val'>BRAZIL » CHINA</div>
+                    <div class='desk-kpi-sub'>1,450K MT ($6.8B USD)</div>
                 </div>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>TOP LIVE CATTLE CORRIDOR</div>
-                    <div class='bbg-metric-val'>AUS » INDONESIA</div>
-                    <div class='bbg-kpi-sub'>210K MT (~600,000 HEAD)</div>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>TOP LIVE CATTLE CORRIDOR</div>
+                    <div class='desk-metric-val'>AUS » INDONESIA</div>
+                    <div class='desk-kpi-sub'>210K MT (~600,000 HEAD)</div>
                 </div>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>LEAN TRIMMINGS ARBITRAGE</div>
-                    <div class='bbg-metric-val'>AUS / NZL » USA</div>
-                    <div class='bbg-kpi-sub'>700K MT 90CL LEAN GROUND BEEF</div>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>LEAN TRIMMINGS ARBITRAGE</div>
+                    <div class='desk-metric-val'>AUS / NZL » USA</div>
+                    <div class='desk-kpi-sub'>700K MT 90CL LEAN GROUND BEEF</div>
                 </div>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>PRIMARY TRANSPORT MODE</div>
-                    <div class='bbg-metric-val'>40FT REEFER BOX</div>
-                    <div class='bbg-kpi-sub'>84% OF MONITORED TONNAGE</div>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>PRIMARY TRANSPORT MODE</div>
+                    <div class='desk-metric-val'>40FT REEFER BOX</div>
+                    <div class='desk-kpi-sub'>84% OF MONITORED TONNAGE</div>
                 </div>
             </div>
             """,
@@ -374,13 +375,12 @@ def render_global_supply_chain_workstation():
 
         st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
 
-        # 3-Tier Interactive Sankey Diagram
         labels, sources, targets, values, colors = trade_engine.build_sankey_data()
         fig_sankey = go.Figure(data=[go.Sankey(
             node=dict(
                 pad=15,
                 thickness=18,
-                line=dict(color="#000000", width=0.5),
+                line=dict(color="#090d16", width=0.5),
                 label=labels,
                 color=colors,
                 hovertemplate="Node: %{label}<br>Volume: %{value:,.0f}K MT<extra></extra>"
@@ -389,27 +389,26 @@ def render_global_supply_chain_workstation():
                 source=sources,
                 target=targets,
                 value=values,
-                color="rgba(132, 142, 156, 0.22)",
+                color="rgba(148, 163, 184, 0.20)",
                 hovertemplate="Flow: %{source.label} » %{target.label}<br>Volume: %{value:,.0f}K MT CWE<extra></extra>"
             )
         )])
-        apply_dark_theme(fig_sankey, title="GLOBAL BOVINE BILATERAL TRADE FLOWS: ORIGIN » COMMODITY » DESTINATION [SANKEY <GO>]", height=520)
+        apply_dark_theme(fig_sankey, title="GLOBAL BOVINE BILATERAL TRADE FLOWS: ORIGIN » COMMODITY » DESTINATION", height=520)
         st.plotly_chart(fig_sankey, width="stretch", config={"displayModeBar": False})
 
-        # Trade Corridors Matrix & Mode Breakdown
         fl_col1, fl_col2 = st.columns([8, 4])
         with fl_col1:
-            st.markdown("<div class='bbg-section-title'>BILATERAL TRADE CORRIDORS & VOLUMES</div>", unsafe_allow_html=True)
+            st.markdown("<div class='desk-section-title'>BILATERAL TRADE CORRIDORS & VOLUMES</div>", unsafe_allow_html=True)
             st.dataframe(trade_df, hide_index=True, width="stretch")
 
         with fl_col2:
-            st.markdown("<div class='bbg-section-title'>TRANSPORTATION MODES</div>", unsafe_allow_html=True)
+            st.markdown("<div class='desk-section-title'>TRANSPORTATION MODES</div>", unsafe_allow_html=True)
             mode_df = trade_df.groupby("mode")["volume_1000mt"].sum().reset_index()
             fig_mode = px.pie(
                 mode_df,
                 names="mode",
                 values="volume_1000mt",
-                color_discrete_sequence=["#ff9900", "#00cc99", "#00b4d8", "#e63946", "#f4a261"],
+                color_discrete_sequence=["#e5a93c", "#10b981", "#38bdf8", "#ef4444", "#f97316"],
                 hole=0.45
             )
             apply_dark_theme(fig_mode, title="TRADE VOLUME BY LOGISTICS MODE", height=350)
@@ -424,36 +423,36 @@ def render_global_supply_chain_workstation():
 
         st.markdown(
             f"""
-            <div class='bbg-metrics-deck'>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>TRACKED LIVESTOCK SHIPS</div>
-                    <div class='bbg-metric-val'>{fleet_metrics['total_vessels_tracked']} VESSELS</div>
-                    <div class='bbg-kpi-sub'>ACTIVE MARITIME AIS FLEET</div>
+            <div class='desk-metrics-deck'>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>TRACKED LIVESTOCK SHIPS</div>
+                    <div class='desk-metric-val'>{fleet_metrics['total_vessels_tracked']} VESSELS</div>
+                    <div class='desk-kpi-sub'>ACTIVE MARITIME AIS FLEET</div>
                 </div>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>TOTAL FLEET CAPACITY</div>
-                    <div class='bbg-metric-val'>{fleet_metrics['total_fleet_capacity_head']:,} HEAD</div>
-                    <div class='bbg-kpi-sub'>PURPOSE-BUILT CARRIERS</div>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>TOTAL FLEET CAPACITY</div>
+                    <div class='desk-metric-val'>{fleet_metrics['total_fleet_capacity_head']:,} HEAD</div>
+                    <div class='desk-kpi-sub'>PURPOSE-BUILT CARRIERS</div>
                 </div>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>IN-TRANSIT CARGO VALUE</div>
-                    <div class='bbg-metric-val'>${fleet_metrics['total_active_cargo_value_usd']/1e6:,.1f} M</div>
-                    <div class='bbg-kpi-sub'>TOTAL DECLARED LIVESTOCK CIF</div>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>IN-TRANSIT CARGO VALUE</div>
+                    <div class='desk-metric-val'>${fleet_metrics['total_active_cargo_value_usd']/1e6:,.1f} M</div>
+                    <div class='desk-kpi-sub'>TOTAL DECLARED LIVESTOCK CIF</div>
                 </div>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>CHOKE POINT ALERTS</div>
-                    <div class='bbg-metric-val' style='color:#ff9900;'>{fleet_metrics['vessels_in_choke_points']} SHIPS</div>
-                    <div class='bbg-kpi-sub'>SUEZ / BAB-EL-MANDEB / MALACCA</div>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>CHOKE POINT ALERTS</div>
+                    <div class='desk-metric-val' style='color:#e5a93c;'>{fleet_metrics['vessels_in_choke_points']} SHIPS</div>
+                    <div class='desk-kpi-sub'>SUEZ / BAB-EL-MANDEB / MALACCA</div>
                 </div>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>AVERAGE FLEET SPEED</div>
-                    <div class='bbg-metric-val'>{fleet_metrics['average_transit_speed_knots']:.1f} KTS</div>
-                    <div class='bbg-kpi-sub'>CRUISING SERVICE SPEED</div>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>AVERAGE FLEET SPEED</div>
+                    <div class='desk-metric-val'>{fleet_metrics['average_transit_speed_knots']:.1f} KTS</div>
+                    <div class='desk-kpi-sub'>CRUISING SERVICE SPEED</div>
                 </div>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>ANIMAL WELFARE MONITOR</div>
-                    <div class='bbg-metric-val' style='color:#00ff66;'>ALL NOMINAL</div>
-                    <div class='bbg-kpi-sub'>VENTILATION & WATER OK</div>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>ANIMAL WELFARE MONITOR</div>
+                    <div class='desk-metric-val' style='color:#10b981;'>ALL NOMINAL</div>
+                    <div class='desk-kpi-sub'>VENTILATION & WATER OK</div>
                 </div>
             </div>
             """,
@@ -462,10 +461,8 @@ def render_global_supply_chain_workstation():
 
         st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
 
-        # Plotly Scattergeo World Map of Cattle Ships and Choke Points
         fig_ship_map = go.Figure()
 
-        # Add Choke Points
         choke_points = ais_engine.get_choke_points()
         cp_lats = [cp["lat"] for cp in choke_points]
         cp_lons = [cp["lon"] for cp in choke_points]
@@ -477,19 +474,18 @@ def render_global_supply_chain_workstation():
             text=cp_names,
             mode="markers+text",
             textposition="bottom center",
-            textfont=dict(family="'Roboto Mono', monospace", size=8.5, color="#ff9900"),
+            textfont=dict(family="'JetBrains Mono', monospace", size=8.5, color="#e5a93c"),
             marker=dict(
                 size=12,
                 symbol="diamond",
-                color="#ff3b30",
-                line=dict(width=1.5, color="#ffffff")
+                color="#ef4444",
+                line=dict(width=1.5, color="#f8fafc")
             ),
             hoverinfo="text",
             name="Strategic Choke Points"
         ))
 
-        # Add Vessels
-        vessel_colors = ["#ff9900" if s == "CHOKE_POINT_ALERT" else "#00ff66" for s in fleet_df["STATUS"]]
+        vessel_colors = ["#e5a93c" if s == "CHOKE_POINT_ALERT" else "#10b981" for s in fleet_df["STATUS"]]
         fig_ship_map.add_trace(go.Scattergeo(
             lon=fleet_df["LON"],
             lat=fleet_df["LAT"],
@@ -515,12 +511,12 @@ def render_global_supply_chain_workstation():
             ),
             mode="markers+text",
             textposition="top center",
-            textfont=dict(family="'Roboto Mono', monospace", size=8.5, color="#f5f6f8"),
+            textfont=dict(family="'JetBrains Mono', monospace", size=8.5, color="#f8fafc"),
             marker=dict(
                 size=11,
                 symbol="triangle-up",
                 color=vessel_colors,
-                line=dict(width=1.2, color="#000000")
+                line=dict(width=1.2, color="#090d16")
             ),
             name="Livestock Carriers"
         ))
@@ -528,33 +524,36 @@ def render_global_supply_chain_workstation():
         fig_ship_map.update_geos(
             projection_type="natural earth",
             showcoastlines=True,
-            coastlinecolor="#202430",
+            coastlinecolor="#263244",
             showland=True,
-            landcolor="#0e1117",
+            landcolor="#111827",
             showocean=True,
-            oceancolor="#05070a",
+            oceancolor="#090d16",
             showcountries=True,
-            countrycolor="#1c202a",
-            bgcolor="#05070a"
+            countrycolor="#1e293b",
+            bgcolor="#0d1320"
         )
-        apply_dark_theme(fig_ship_map, title="REAL-TIME GLOBAL LIVESTOCK CARRIER AIS MARITIME TRACKING [SHIP <GO>]", height=480)
+        apply_dark_theme(fig_ship_map, title="REAL-TIME GLOBAL LIVESTOCK CARRIER AIS MARITIME TRACKING", height=480)
         st.plotly_chart(fig_ship_map, width="stretch", config={"displayModeBar": False})
 
-        # Columns: Fleet Table & Vessel Dossier Inspector
         v_col1, v_col2 = st.columns([7, 5])
         with v_col1:
-            st.markdown("<div class='bbg-section-title'>ACTIVE LIVESTOCK FLEET TELEMETRY</div>", unsafe_allow_html=True)
+            st.markdown("<div class='desk-section-title'>ACTIVE LIVESTOCK FLEET TELEMETRY</div>", unsafe_allow_html=True)
             v_disp_cols = ["VESSEL", "FLAG", "CAPACITY (HEAD)", "SPEED (KTS)", "STATUS", "ORIGIN", "DESTINATION", "ETA"]
             st.dataframe(fleet_df[v_disp_cols], hide_index=True, width="stretch")
 
         with v_col2:
-            st.markdown("<div class='bbg-section-title'>VESSEL DOSSIER & ANIMAL WELFARE</div>", unsafe_allow_html=True)
-            sel_imo = st.selectbox("Select Vessel", options=fleet_df["IMO"].tolist(), format_func=lambda x: ais_engine.get_vessel_by_imo(x)["name"])
+            st.markdown("<div class='desk-section-title'>VESSEL DOSSIER & ANIMAL WELFARE</div>", unsafe_allow_html=True)
+            sel_imo = st.selectbox(
+                "Select Vessel",
+                options=fleet_df["IMO"].tolist(),
+                format_func=lambda x: (ais_engine.get_vessel_by_imo(x) or {}).get("name", str(x))
+            )
             v_info = ais_engine.get_vessel_by_imo(sel_imo)
 
             if v_info:
                 with st.container(border=True):
-                    st.markdown(f"<div style='font-size:14px; font-weight:700; color:#ff9900;'>{v_info['name'].upper()}</div>", unsafe_allow_html=True)
+                    st.markdown(f"<div style='font-size:14px; font-weight:700; color:#e5a93c;'>{v_info['name'].upper()}</div>", unsafe_allow_html=True)
                     st.caption(f"IMO: {v_info['imo']} | MMSI: {v_info['mmsi']} | Flag: {v_info['flag']} | Built: {v_info['built_year']}")
 
                     vm1, vm2, vm3 = st.columns(3)
@@ -568,15 +567,14 @@ def render_global_supply_chain_workstation():
                     st.markdown(f"**Choke Point Status:** `{v_info['choke_point_status']}`")
 
                     st.markdown("---")
-                    st.markdown("<div style='font-size:11px; font-weight:700; color:#00cc99;'>ONBOARD ANIMAL WELFARE TELEMETRY</div>", unsafe_allow_html=True)
+                    st.markdown("<div style='font-size:11px; font-weight:700; color:#10b981;'>ONBOARD ANIMAL WELFARE TELEMETRY</div>", unsafe_allow_html=True)
                     w1, w2 = st.columns(2)
                     w1.metric("Fodder Days Left", f"{v_info['fodder_days_remaining']} Days")
                     w2.metric("Water Generation", f"{v_info['water_generation_liters_day']:,} L/Day")
                     st.caption(f"Ventilation: {v_info['ventilation_air_changes_per_hr']} Air Changes/Hour | Heat Stress: {v_info['heat_stress_index']}")
 
-        # Choke Points Table
         with st.container(border=True):
-            st.markdown("<div class='bbg-section-title'>STRATEGIC MARITIME CHOKE POINTS & WAR RISK SURCHARGES</div>", unsafe_allow_html=True)
+            st.markdown("<div class='desk-section-title'>STRATEGIC MARITIME CHOKE POINTS & WAR RISK SURCHARGES</div>", unsafe_allow_html=True)
             st.dataframe(pd.DataFrame(MARITIME_CHOKE_POINTS), hide_index=True, width="stretch")
 
     # -------------------------------------------------------------------------
@@ -585,36 +583,36 @@ def render_global_supply_chain_workstation():
     with tab_cost:
         st.markdown(
             """
-            <div class='bbg-metrics-deck'>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>MARINE MORTALITY INSURANCE</div>
-                    <div class='bbg-metric-val'>1.4% - 3.8%</div>
-                    <div class='bbg-kpi-sub'>BASE 2.25% OF CIF VALUE</div>
+            <div class='desk-metrics-deck'>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>MARINE MORTALITY INSURANCE</div>
+                    <div class='desk-metric-val'>1.4% - 3.8%</div>
+                    <div class='desk-kpi-sub'>BASE 2.25% OF CIF VALUE</div>
                 </div>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>LIVESTOCK CHARTER DAY RATE</div>
-                    <div class='bbg-metric-val'>$32K - $52K</div>
-                    <div class='bbg-kpi-sub'>TIME CHARTER $/DAY</div>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>LIVESTOCK CHARTER DAY RATE</div>
+                    <div class='desk-metric-val'>$32K - $52K</div>
+                    <div class='desk-kpi-sub'>TIME CHARTER $/DAY</div>
                 </div>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>VLSFO BUNKER FUEL</div>
-                    <div class='bbg-metric-val'>$615 / MT</div>
-                    <div class='bbg-kpi-sub'>SINGAPORE BUNKER BENCHMARK</div>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>VLSFO BUNKER FUEL</div>
+                    <div class='desk-metric-val'>$615 / MT</div>
+                    <div class='desk-kpi-sub'>SINGAPORE BUNKER BENCHMARK</div>
                 </div>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>FEEDLOT COST-OF-GAIN</div>
-                    <div class='bbg-metric-val'>$1.18 / LB</div>
-                    <div class='bbg-kpi-sub'>CORN $4.25 / BU RATION</div>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>FEEDLOT COST-OF-GAIN</div>
+                    <div class='desk-metric-val'>$1.18 / LB</div>
+                    <div class='desk-kpi-sub'>CORN $4.25 / BU RATION</div>
                 </div>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>PACKER GROSS MARGIN</div>
-                    <div class='bbg-metric-val'>+$48.20 / HEAD</div>
-                    <div class='bbg-kpi-sub'>CHOICE CUTOUT $312 / CWT</div>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>PACKER GROSS MARGIN</div>
+                    <div class='desk-metric-val'>+$48.20 / HEAD</div>
+                    <div class='desk-kpi-sub'>CHOICE CUTOUT $312 / CWT</div>
                 </div>
-                <div class='bbg-metric-card'>
-                    <div class='bbg-metric-lbl'>REEFER OCEAN FREIGHT</div>
-                    <div class='bbg-metric-val'>$4,350 / 40FT</div>
-                    <div class='bbg-kpi-sub'>SANTOS » SHANGHAI REEFER</div>
+                <div class='desk-metric-card'>
+                    <div class='desk-metric-lbl'>REEFER OCEAN FREIGHT</div>
+                    <div class='desk-metric-val'>$4,350 / 40FT</div>
+                    <div class='desk-kpi-sub'>SANTOS » SHANGHAI REEFER</div>
                 </div>
             </div>
             """,
@@ -623,13 +621,12 @@ def render_global_supply_chain_workstation():
 
         st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
 
-        # Three Interactive Cost Calculators
-        st.markdown("<div class='bbg-section-title'>INTERACTIVE INDUSTRY COST MODELERS</div>", unsafe_allow_html=True)
+        st.markdown("<div class='desk-section-title'>INTERACTIVE INDUSTRY COST MODELERS</div>", unsafe_allow_html=True)
         calc1, calc2, calc3 = st.columns(3)
 
         with calc1:
             with st.container(border=True):
-                st.markdown("<div style='font-size:12px; font-weight:700; color:#ff9900;'>1. LIVESTOCK TRANSIT MORTALITY INSURANCE</div>", unsafe_allow_html=True)
+                st.markdown("<div style='font-size:12px; font-weight:700; color:#e5a93c;'>1. LIVESTOCK TRANSIT MORTALITY INSURANCE</div>", unsafe_allow_html=True)
                 c_val = st.number_input("Cargo CIF Value ($ USD)", min_value=1_000_000, max_value=50_000_000, value=18_500_000, step=500_000)
                 is_war = st.checkbox("Bab-el-Mandeb / Red Sea War Risk (+0.75%)", value=True)
                 is_heat = st.checkbox("Summer Heat Stress Corridor (+0.65%)", value=False)
@@ -642,7 +639,7 @@ def render_global_supply_chain_workstation():
 
         with calc2:
             with st.container(border=True):
-                st.markdown("<div style='font-size:12px; font-weight:700; color:#ff9900;'>2. FEEDLOT COST-OF-GAIN (COG)</div>", unsafe_allow_html=True)
+                st.markdown("<div style='font-size:12px; font-weight:700; color:#e5a93c;'>2. FEEDLOT COST-OF-GAIN (COG)</div>", unsafe_allow_html=True)
                 corn_p = st.slider("Corn Price ($/bushel)", min_value=3.0, max_value=8.0, value=4.25, step=0.25)
                 ddgs_p = st.slider("DDGS Protein ($/ton)", min_value=120.0, max_value=350.0, value=195.0, step=5.0)
                 hay_p = st.slider("Alfalfa Hay ($/ton)", min_value=100.0, max_value=300.0, value=180.0, step=10.0)
@@ -654,7 +651,7 @@ def render_global_supply_chain_workstation():
 
         with calc3:
             with st.container(border=True):
-                st.markdown("<div style='font-size:12px; font-weight:700; color:#ff9900;'>3. MEAT PACKER GROSS PROCESSING SPREAD</div>", unsafe_allow_html=True)
+                st.markdown("<div style='font-size:12px; font-weight:700; color:#e5a93c;'>3. MEAT PACKER GROSS PROCESSING SPREAD</div>", unsafe_allow_html=True)
                 live_p = st.slider("Live Cattle Cash ($/cwt)", min_value=150.0, max_value=230.0, value=188.50, step=0.50)
                 box_p = st.slider("Choice Boxed Beef Cutout ($/cwt)", min_value=240.0, max_value=380.0, value=312.00, step=1.00)
 
@@ -665,10 +662,9 @@ def render_global_supply_chain_workstation():
 
         st.markdown("<div style='height:16px;'></div>", unsafe_allow_html=True)
 
-        # Supply Chain Waterfall & Freight Tables
         w_col1, w_col2 = st.columns([7, 5])
         with w_col1:
-            st.markdown("<div class='bbg-section-title'>FARM-GATE TO RETAIL PACKER SUPPLY CHAIN WATERFALL</div>", unsafe_allow_html=True)
+            st.markdown("<div class='desk-section-title'>FARM-GATE TO RETAIL PACKER SUPPLY CHAIN WATERFALL</div>", unsafe_allow_html=True)
             wf_df = cost_engine.get_supply_chain_waterfall_df()
 
             fig_wf = go.Figure(go.Waterfall(
@@ -679,15 +675,15 @@ def render_global_supply_chain_workstation():
                 textposition="outside",
                 text=[f"${c:,.0f}" for c in wf_df["STAGE COST ($)"]],
                 y=wf_df["STAGE COST ($)"],
-                connector={"line": {"color": "#848e9c"}},
-                decreasing={"marker": {"color": "#00ff66"}},
-                increasing={"marker": {"color": "#ff9900"}}
+                connector={"line": {"color": "#64748b"}},
+                decreasing={"marker": {"color": "#10b981"}},
+                increasing={"marker": {"color": "#e5a93c"}}
             ))
-            apply_dark_theme(fig_wf, title="SUPPLY CHAIN COST ACCUMULATION (USD PER FINISHED BOVINE)", height=400)
+            apply_dark_theme(fig_wf, title="SUPPLY CHAIN COST ACCUMULATION (USD PER FINISHED BOVINE)", height=410)
             st.plotly_chart(fig_wf, width="stretch", config={"displayModeBar": False})
 
         with w_col2:
-            st.markdown("<div class='bbg-section-title'>OCEAN FREIGHT & LOGISTICS BENCHMARKS</div>", unsafe_allow_html=True)
+            st.markdown("<div class='desk-section-title'>OCEAN FREIGHT & LOGISTICS BENCHMARKS</div>", unsafe_allow_html=True)
             st.markdown("**Refrigerated Beef Container Freight (40ft HC Reefer):**")
             st.dataframe(cost_engine.get_reefer_ocean_rates_df(), hide_index=True, width="stretch")
             st.markdown("**Live Cattle Voyage Freight Rates ($/head):**")
@@ -697,7 +693,7 @@ def render_global_supply_chain_workstation():
     # SUB-TAB 6: GLOBAL BOVINE NEWS WIRE [NEWS]
     # -------------------------------------------------------------------------
     with tab_news:
-        st.markdown("<div class='bbg-section-title'>REAL-TIME AGRIBUSINESS & BOVINE COMMODITY NEWS WIRE [NEWS <GO>]</div>", unsafe_allow_html=True)
+        st.markdown("<div class='desk-section-title'>REAL-TIME AGRIBUSINESS & BOVINE COMMODITY NEWS WIRE</div>", unsafe_allow_html=True)
 
         n_col1, n_col2, n_col3 = st.columns([3, 3, 6])
         with n_col1:
@@ -709,7 +705,6 @@ def render_global_supply_chain_workstation():
 
         news_items = news_engine.fetch_live_headlines()
 
-        # Apply filters
         filtered_news = []
         for item in news_items:
             if cat_choice != "ALL" and item["category"] != cat_choice:
@@ -727,34 +722,34 @@ def render_global_supply_chain_workstation():
         for article in filtered_news:
             sent = article["sentiment"]
             if sent == "BULLISH":
-                sent_color = "#00ff66"
+                sent_color = "#10b981"
                 sent_badge = "▲ BULLISH"
             elif sent == "BEARISH":
-                sent_color = "#ff3b30"
+                sent_color = "#ef4444"
                 sent_badge = "▼ BEARISH"
             else:
-                sent_color = "#848e9c"
+                sent_color = "#94a3b8"
                 sent_badge = "■ NEUTRAL"
 
             imp = article["impact"]
-            imp_color = "#ff3b30" if imp == "HIGH" else ("#ff9900" if imp == "MEDIUM" else "#00b4d8")
+            imp_color = "#ef4444" if imp == "HIGH" else ("#e5a93c" if imp == "MEDIUM" else "#38bdf8")
 
             with st.container(border=True):
                 st.markdown(
                     f"""
-                    <div style='display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;'>
-                        <div>
-                            <span style='background:#161922; color:#ff9900; padding:2px 6px; font-size:10px; font-weight:700; border:1px solid #ff9900; margin-right:6px;'>{article['time']}</span>
-                            <span style='background:#12151c; color:#d1d4dc; padding:2px 6px; font-size:10px; font-weight:600; border:1px solid #1e222d; margin-right:6px;'>{article['category']}</span>
-                            <span style='background:#12151c; color:#848e9c; padding:2px 6px; font-size:10px; font-weight:600; border:1px solid #1e222d; margin-right:6px;'>{article['region']}</span>
-                            <span style='background:{imp_color}22; color:{imp_color}; padding:2px 6px; font-size:10px; font-weight:700; border:1px solid {imp_color};'>{article['impact']} IMPACT</span>
+                    <div style='display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:4px;'>
+                        <div style='display:flex; flex-wrap:wrap; gap:6px; align-items:center;'>
+                            <span style='background:#161f30; color:#e5a93c; padding:2px 7px; font-size:10px; font-weight:700; border:1px solid rgba(229,169,60,0.45); border-radius:4px;'>{article['time']}</span>
+                            <span style='background:#111827; color:#e2e8f0; padding:2px 7px; font-size:10px; font-weight:600; border:1px solid #1f2937; border-radius:4px;'>{article['category']}</span>
+                            <span style='background:#111827; color:#94a3b8; padding:2px 7px; font-size:10px; font-weight:600; border:1px solid #1f2937; border-radius:4px;'>{article['region']}</span>
+                            <span style='background:{imp_color}22; color:{imp_color}; padding:2px 7px; font-size:10px; font-weight:700; border:1px solid {imp_color}; border-radius:4px;'>{article['impact']} IMPACT</span>
                         </div>
                         <div>
                             <span style='color:{sent_color}; font-weight:700; font-size:11px;'>{sent_badge}</span>
                         </div>
                     </div>
-                    <div style='font-size:12px; font-weight:700; color:#f5f6f8; margin:6px 0;'>{article['headline']}</div>
-                    <div style='font-size:11px; color:#b0b5c0; line-height:1.4;'>{article['summary']}</div>
+                    <div style='font-size:13px; font-weight:700; color:#f8fafc; margin:6px 0;'>{article['headline']}</div>
+                    <div style='font-size:11.5px; color:#cbd5e1; line-height:1.45;'>{article['summary']}</div>
                     """,
                     unsafe_allow_html=True
                 )

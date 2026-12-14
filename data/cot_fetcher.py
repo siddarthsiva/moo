@@ -1,6 +1,6 @@
 """
 CFTC Commitments of Traders (COT) Data Fetcher.
-Pulls free historical and weekly positioning data from CFTC public archives
+Pulls historical and weekly positioning data from CFTC public archives
 and computes the Institutional Commercial Hedger Index & Speculative Crowding Factor.
 """
 

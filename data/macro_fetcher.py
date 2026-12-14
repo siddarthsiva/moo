@@ -1,6 +1,6 @@
 """
 Macroeconomic & Weather/Drought Data Fetcher.
-Pulls free macroeconomic time series (FRED) and US Drought Severity indices
+Pulls public macroeconomic time series (FRED) and US Drought Severity indices
 to quantify feed supply shock, pasture condition, and US Dollar export pressure.
 """
 

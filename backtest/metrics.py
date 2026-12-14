@@ -160,7 +160,7 @@ class PerformanceMetrics:
         trades_df: Optional[pd.DataFrame] = None,
         symbol: str = "LE=F",
     ) -> str:
-        """Generates a self-contained Bloomberg-styled HTML institutional tear-sheet report."""
+        """Generates a self-contained institutional HTML tear-sheet report."""
         scalar_keys = [
             ("Initial Capital", f"${metrics.get('initial_capital', 0):,.2f}"),
             ("Final Equity", f"${metrics.get('final_equity', 0):,.2f}"),

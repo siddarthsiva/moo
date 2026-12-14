@@ -1,7 +1,7 @@
 """
 Project MOO - Global Configuration & Bovine Commodity Specifications.
-Contains contract specifications, free data sources, factor weights, and risk settings.
-100% Free & Open-Source Stack.
+Contains contract specifications, public data endpoints, factor weights, and risk settings.
+Institutional Open-Source Quantitative Stack.
 """
 
 import os
@@ -219,7 +219,7 @@ RISK_CONFIG = {
 }
 
 # -------------------------------------------------------------------------
-# Free Public Data Endpoints
+# Public Market & Macro Data Endpoints
 # -------------------------------------------------------------------------
 FREE_DATA_SOURCES = {
     "yfinance_active": True,

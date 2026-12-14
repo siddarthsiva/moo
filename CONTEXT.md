@@ -286,30 +286,30 @@ C:\projects\moo\
 ├── .devcontainer/
 │   └── devcontainer.json     # VS Code Dev Container config (Python 3.11 + auto-Streamlit)
 ├── .streamlit/
-│   └── config.toml           # Bloomberg Terminal dark theme & headless server parameters
+│   └── config.toml           # Institutional dark slate theme & headless server parameters
 ├── .gitignore                # Git ignore patterns for Python bytecode & virtual envs
 ├── config.py                 # CME contract specifications, crush models, risk parameters, factor weights
 ├── main.py                   # Command-line orchestrator (scan, backtest, rebalance, dashboard, train-ml)
-├── requirements.txt          # 100% free open-source dependencies (pandas, numpy, scipy, yfinance, pyarrow)
+├── requirements.txt          # Open-source dependencies (pandas, numpy, scipy, yfinance, pyarrow)
 ├── README.md                 # System overview and quickstart guide (v2.2)
 ├── CONTEXT.md                # (This file) Complete technical context, math, and domain manual
-├── DASHBOARD_COMMANDS.md     # Bloomberg terminal dashboard lifecycle and execution control guide
+├── DASHBOARD_COMMANDS.md     # Workstation dashboard lifecycle and execution control guide
 │
 ├── data_cache/               # Local High-Speed Parquet & Pickle Cache
 │   ├── paper_portfolio.json  # Persistent simulated portfolio ledger
 │   └── *.parquet, *.pkl      # Aligned OHLCV, COT, Drought & NOAA ONI binary stores
 │
-├── data/                     # Free Data Acquisition & Physical Supply Intelligence
+├── data/                     # Public Data Acquisition & Physical Supply Intelligence
 │   ├── __init__.py
 │   ├── data_loader.py        # Unified market loader with live Yahoo Finance feeds & parquet caching
 │   ├── cot_fetcher.py        # Public CFTC Commitments of Traders downloader & parser
-│   ├── macro_fetcher.py      # Free FRED macro series, US Drought Monitor & NOAA ONI SST loader
+│   ├── macro_fetcher.py      # FRED macro series, US Drought Monitor, USDA AMS & NOAA ONI SST loader
 │   ├── mock_generator.py     # Stochastic synthetic generator for deterministic 8-asset testing
 │   ├── global_production.py  # Country-level cattle census, breed taxonomy & carcass yields
 │   ├── supply_demand.py      # Global S&D balances, herd cycle phase scores & biosecurity alerts
 │   ├── trade_flows.py        # Bilateral trade matrices, corridors & Sankey flow engine
 │   ├── maritime_ais.py       # Real-time livestock carrier AIS tracker & welfare telemetry
-│   └── news_engine.py        # Agribusiness RSS aggregator & Bloomberg wire engine
+│   └── news_engine.py        # Agribusiness RSS aggregator & news wire engine
 │
 ├── factors/                  # Quantitative Factor Modules
 │   ├── __init__.py
@@ -341,7 +341,7 @@ C:\projects\moo\
 │
 ├── ui/                       # User Interface
 │   ├── __init__.py
-│   ├── app.py                # Bloomberg Terminal quantitative trading dashboard (6 workspaces, live CME feeds)
+│   ├── app.py                # Institutional quantitative trading workstation (6 workspaces, live CME feeds)
 │   └── supply_chain_view.py  # Workstation 06 UI (Breed map, S&D, Sankey, AIS fleet, Costs, News)
 │
 └── tests/                    # Testing Suite
@@ -352,20 +352,20 @@ C:\projects\moo\
 
 ---
 
-## 7. Bloomberg Terminal Interface (`ui/app.py`)
+## 7. Institutional Quantitative Workstation Interface (`ui/app.py`)
 
-The platform's frontend is styled as an authentic Bloomberg Professional Terminal interface:
-- **Aesthetic Design:** Pure obsidian black (`#000000`), signature amber headers (`#ff9900`), terminal uptick green (`#00ff66`), crimson red (`#ff3b30`), cyan ratios (`#00e5ff`), dark gridlines (`#161922`), and monospace typography (`Roboto Mono`).
-- **Terminal Status Bar:** Command line prompt emulation (`CMD> AGRI LE <GO>`), live connection status (`GLOBEX CME: LIVE`), and UTC timestamps.
-- **Real-Time Market Data Feed:** Integrated toggle for live Yahoo Finance CME/CBOT continuous futures quotes, on-demand cache purge button (`[F5] / REFRESH LIVE DATA`), active quote date telemetry badge, and 5-minute cache TTL (`ttl=300`).
-- **Universal Multi-Display Responsive Engine:** Custom CSS Grid, media query breakpoints, and fluid typography system ensuring that the terminal renders on any screen resolution from 4K ultrawide monitors down to smartphones.
+The platform's frontend is styled as a modern institutional quantitative trading workstation:
+- **Aesthetic Design:** Deep slate-obsidian canvas (`#090d16`), elevated `#111827` cards with hairline borders (`#1f2937`), institutional gold accents (`#e5a93c`), emerald upticks (`#10b981`), crimson downticks (`#ef4444`), steel-cyan highlights (`#38bdf8`), `#1e293b` chart gridlines, and paired `Inter` + `JetBrains Mono` (`tabular-nums`) typography.
+- **Workstation Status Bar:** Quick-command bar (`QUICK COMMAND`), live connection status (`CME GLOBEX: LIVE`), and UTC timestamps.
+- **Real-Time Market Data Feed:** Integrated toggle for live Yahoo Finance CME/CBOT continuous futures quotes, on-demand cache purge button (`REFRESH LIVE DATA`), active quote date telemetry badge, and 5-minute cache TTL (`ttl=300`).
+- **Universal Multi-Display Responsive Engine:** Custom CSS Grid, media query breakpoints, and fluid typography system ensuring that the workstation renders cleanly on any screen resolution from 4K ultrawide monitors down to smartphones.
 
 #### Cross-Device Responsive Architecture & Ergonomic Specifications:
 
 | Display Form Factor | Viewport Range | Layout Behavior & Visual Adaptation |
 | :--- | :--- | :--- |
 | **4K & Ultrawide** | $\ge 1920\text{px}$ up to $3840\text{px}+$ | Centered container (`max-width: 2200px`) prevents horizontal chart elongation into thin, flat ribbons, preserving optimal aspect ratios for technical wicks and volume bars. |
-| **Desktops & Large Laptops** | $1200\text{px} - 1919\text{px}$ | Native institutional workstation layout: 8-column USDA telemetry strip (`AGRI DES <GO>`), 6-column target metrics deck, side-by-side Plotly chart pairs, and 3-column trade desk. |
+| **Desktops & Large Laptops** | $1200\text{px} - 1919\text{px}$ | Native institutional workstation layout: 8-column USDA telemetry strip, 6-column target metrics deck, side-by-side Plotly chart pairs, and 3-column trade desk. |
 | **Small Laptops & Netbooks** | $992\text{px} - 1199\text{px}$ | Telemetry strip adapts to 4×2 grid; metric cards adapt to 3×2 grid; horizontal container margins dynamically compress. |
 | **Tablets & iPads (Portrait/Landscape)** | $768\text{px} - 1080\text{px}$ | All 2-column chart pairs (`st.columns([1, 1])`) and 3-column trade desk widgets automatically stack to **100% full width**, giving candlesticks, volume, and subplots maximum resolution without clipping. |
 | **Smartphones (iPhone, Galaxy, Pixel)** | $360\text{px} - 767\text{px}$ | Reclaims 140px+ of screen width by reducing default margins from 80px (`5rem`) to `0.5rem`; telemetry cards arrange in a 2×4 touch grid; target metrics arrange in a 2×3 grid; buttons stretch to full width with 38px+ touch targets; dataframes feature touch inertia scrolling. |
@@ -373,97 +373,97 @@ The platform's frontend is styled as an authentic Bloomberg Professional Termina
 
 #### Key UI Engineering Principles:
 1. **Fluid Typography:** Uses CSS `clamp(min, preferred, max)` on all headers, metrics, and badges to eliminate text truncation or single-character wraps across high-DPI retina screens and small viewports.
-2. **Bottom-Anchored Chart Legends:** Plotly chart legends are dynamically centered at `y = -0.14`, preventing collisions with titles or candle wicks on narrow mobile viewports.
+2. **Bottom-Anchored Chart Legends:** Plotly chart legends are dynamically centered at `y = -0.16`, preventing collisions with titles or candle wicks on narrow mobile viewports.
 3. **Touch-Inertia Scrolling:** DataFrames, quote boards, and blotters have `-webkit-overflow-scrolling: touch` enabled for smooth multi-touch navigation without horizontal page blowout.
-4. **Accessible Touch Targets:** Action buttons (`TRANSMIT REBALANCE ORDER`, `APPLY FACTOR WEIGHTS`, `EXECUTE BACKTEST`) conform to mobile tap target standards with tactile active-state depression.
+4. **Accessible Touch Targets:** Action buttons (`TRANSMIT REBALANCE ORDER`, `APPLY REGIME FACTOR WEIGHTS`, `EXECUTE HISTORICAL BACKTEST`) conform to mobile tap target standards with tactile active-state depression.
 
 ### Workspace 1: `01 // LIVE COCKPIT`
 Comprehensive real-time trading station featuring 19 integrated components:
-1. Direct Bloomberg Function Key navigation bar (`[F1: HELP]` to `[F12: VaR]`) and network latency telemetry.
-2. Global Multi-Commodity Quote Board (`BQ <GO>`) with Bid, Ask, Spread, Last, Net Change, ATR, Ann Vol, RSI, and Volume across 8 assets.
-3. Macro Climatology & USDA Fundamental Telemetry Strip (`AGRI DES <GO>`) with 8 KPI cards (ENSO ONI, Drought, Feedlot Placements, Beef Cow Herd, Boxed Beef Choice, Choice/Select Spread, Packer Margin, DXY).
-4. Multi-Horizon Technical Trend Matrix (`TREND <GO>`) across 6 horizons (15-Min, 1-Hour, 4-Hour, Daily, Weekly, Monthly).
-5. Chart 1 (`GP <GO>`): Primary Technical Candlestick Terminal with Adaptive Kalman Trend, EMAs, Bollinger Bands, Stops, Volume, RSI, and MACD.
-6. Chart 2 (`CRUSH <GO>`): Cattle Crush Margin Spread Monitor ($/head) with 30D SMA and Feeder/Live parity ratio.
-7. Chart 3 (`CORR <GO>`): 60-Day Rolling Cross-Commodity Correlation Heatmap matrix.
-8. Chart 4 (`ANR <GO>`): Multi-Factor Institutional Polar Radar Decomposition across all 7 quantitative factors.
-9. Chart 5 (`FWD <GO>`): Forward Term Structure Curve displaying prompt shortage backwardation premiums.
-10. Chart 6 (`VOL <GO>`): Realized Volatility Term-Structure Cone across 5D to 180D windows.
-11. Chart 7 (`COF <GO>`): USDA Cattle on Feed Monthly Placements, Marketings & Inventory % YoY.
-12. Chart 8 (`PACK <GO>`): Boxed Beef Wholesale Cutout (Choice vs Select) & Grade Premium Spread.
-13. Chart 9 (`COT <GO>`): CFTC Commitments of Traders Commercial Hedgers vs Managed Money Net Contracts & 3-Year Index.
-14. Chart 10 (`SPRD <GO>`): Inter-Commodity Protein Substitution Ratio (Live Cattle to Lean Hogs) with $\pm 2\sigma$ bands.
-15. Chart 11 (`MD <GO>`): Synthetic CME Globex Depth of Market Ladder (Level 2 DOM).
-16. Chart 12 (`STRESS <GO>`): Value at Risk Return Distribution with 3 Macro Stress Scenarios (Blizzard Mud Drag, Feed Spike, Heifer Squeeze).
-17. Institutional Risk & Margin Telemetry Table (`MARG <GO>`) with VaR 95/99, Expected Shortfall, Drawdown, and Leverage.
-18. Mathematical Factor Attribution & Decomposition Matrix (`ANR <GO>`).
-19. 3-Column Execution Dispatch Ticket (`OMON <GO>`, including Half-Kelly sizing edge), Active Order Blotter (`BLOT <GO>`), and Live Financial News Wire (`NEWS <GO>`).
+1. Quick-Jump Navigation Bar across all 6 workspaces and network/circuit-breaker status strip.
+2. Global Multi-Commodity Quote Board with Bid, Ask, Spread, Last, Net Change, ATR, Ann Vol, RSI, and Volume across 8 assets.
+3. Macro Climatology & USDA Fundamental Telemetry Strip with 8 KPI cards (ENSO ONI, Drought, Feedlot Placements, Beef Cow Herd, Boxed Beef Choice, Choice/Select Spread, Packer Margin, DXY).
+4. Multi-Horizon Technical Trend Matrix across 6 horizons (15-Min, 1-Hour, 4-Hour, Daily, Weekly, Monthly).
+5. Chart 1: Primary Technical Candlestick Terminal with Adaptive Kalman Trend, EMAs, Bollinger Bands, Stops, Volume, RSI, and MACD.
+6. Chart 2: Cattle Crush Margin Spread Monitor ($/head) with 30D SMA and Feeder/Live parity ratio.
+7. Chart 3: 60-Day Rolling Cross-Commodity Correlation Heatmap matrix.
+8. Chart 4: 7-Factor Institutional Polar Radar Decomposition across all 7 quantitative factors.
+9. Chart 5: Forward Term Structure Curve displaying prompt shortage backwardation premiums.
+10. Chart 6: Realized Volatility Term-Structure Cone across 5D to 180D windows.
+11. Chart 7: USDA Cattle on Feed Monthly Placements, Marketings & Inventory % YoY.
+12. Chart 8: Boxed Beef Wholesale Cutout (Choice vs Select) & Grade Premium Spread.
+13. Chart 9: CFTC Commitments of Traders Commercial Hedgers vs Managed Money Net Contracts & 3-Year Index.
+14. Chart 10: Inter-Commodity Protein Substitution Ratio (Live Cattle to Lean Hogs) with $\pm 2\sigma$ bands.
+15. Chart 11: Synthetic CME Globex Depth of Market Ladder (Level 2 DOM).
+16. Chart 12: Value at Risk Return Distribution with 3 Macro Stress Scenarios (Blizzard Mud Drag, Feed Spike, Heifer Squeeze).
+17. Institutional Risk & Margin Telemetry Table with VaR 95/99, Expected Shortfall, Drawdown, and Leverage.
+18. Mathematical Factor Attribution & Decomposition Matrix.
+19. 3-Column Execution Dispatch Ticket (including Half-Kelly sizing edge), Active Order Queue & Blotter, and Real-Time Bovine Wire Headlines.
 
-### Workspace 2: `02 // STRATEGY BACKTESTER` (`BTST <GO>`)
+### Workspace 2: `02 // STRATEGY BACKTESTER`
 Event-driven futures simulation platform providing:
-- Parameter configuration: Symbol selection (`LE=F`, `GF=F`), Strategy mode (Directional Multi-Factor vs Feeder/Live Spread Trading), Multi-Asset Portfolio mode (`LE+GF+ZC+HE`), Half-Kelly Sizing toggle, CME Bi-Monthly Roll Friction toggle, Supply-Chain Alpha Conditioning toggle, Walk-Forward ML Alpha toggle (`v2.0`), and Dynamic IC Re-weighting toggle (`v2.0`).
+- Parameter configuration: Symbol selection (`LE=F`, `GF=F`), Strategy mode (Directional Multi-Factor vs Feeder/Live Spread Trading), Multi-Asset Portfolio mode (`LE+GF+ZC+HE`), Half-Kelly Sizing toggle, CME Bi-Monthly Roll Friction toggle, Supply-Chain Alpha Conditioning toggle, Walk-Forward ML Alpha toggle, and Dynamic IC Re-weighting toggle.
 - Cumulative equity growth curve plotted against Buy & Hold benchmark.
 - Underwater drawdown profile (%) tracking peak-to-trough drawdowns and recovery periods.
-- Signal Dynamics & Half-Kelly Position Sizing Hints (`KELLY <GO>`) dual-pane chart comparing composite alpha, target weight, and rolling Half-Kelly allocation %.
-- Rolling 6-Month Information Coefficient (`IC <GO>`) per-factor Spearman IC time-series plot.
+- Signal Dynamics & Half-Kelly Position Sizing Hints dual-pane chart comparing composite alpha, target weight, and rolling Half-Kelly allocation %.
+- Rolling 6-Month Information Coefficient (IC) per-factor Spearman IC time-series plot.
 - 14 institutional tear-sheet performance metrics (CAGR, Annualized Volatility, Sharpe Ratio, Sortino Ratio, Calmar Ratio, Max Drawdown, Max DD Duration, Total Executed Trades, Win Rate, Profit Factor, Average Trade PnL).
 - Compounded Monthly Returns Matrix (%) heatmap table.
 - Executed Trade Journal Audit Log with one-click HTML Tear-Sheet and CSV Trade Log exports.
 
-### Workspace 3: `03 // FACTOR RESEARCH` (`ANR <GO>`)
+### Workspace 3: `03 // FACTOR RESEARCH`
 Deep-dive mathematical research panes across 8 dedicated sub-workspaces:
-1. `[01] CATTLE CRUSH SPREAD`: Feedlot gross margin ($/head) with zero-line boundary and Feeder-to-Live price ratio against regime parity (1.35 neutral, 1.42 Super El Niño).
-2. `[02] CFTC COT POSITIONING`: Commercial hedgers vs managed money net contracts and 3-year commercial percentile index with 80/20 extreme bounds.
-3. `[03] BIOLOGICAL SEASONALITY`: Monthly excess return profile (%) across all 12 calendar months for Live Cattle and Feeder Cattle.
-4. `[04] DROUGHT & MACRO DXY`: US Plains Cattle Pasture Drought Severity Index (0–100) with severe herd liquidation threshold (60) and baseline normal (35).
-5. `[05] ENSO ONI CLIMATOLOGY`: NOAA ONI SST Anomaly historical curve, Feeder Cattle autumn calf run comparison (baseline vs Super El Niño damped curve), and the 5-channel Super El Niño transmission matrix.
-6. `[06] CORN VELOCITY SPREAD (v2.0)`: Cross-asset corn price momentum (20d/60d) leading feedlot margin indicator and corn feed cost regime parity equilibrium table.
-7. `[07] ML ENSEMBLE ARCHITECTURE (v2.0)`: Three-layer stacked meta-pipeline (HistGB + RF + ExtraTrees → LogisticRegression), live persisted artifact OOS accuracy/ROC-AUC/Brier diagnostics, probability reliability curve, and horizon sensitivity sweep.
-8. `[08] OPTIONS & LRP HEDGE (v2.2)`: Black-76 CME futures options pricer, analytical Greeks, and USDA LRP floor vs. zero-cost collar feedlot margin payoff curves.
+1. `01 // CRUSH SPREAD`: Feedlot gross margin ($/head) with zero-line boundary and Feeder-to-Live price ratio against regime parity (1.35 neutral, 1.42 Super El Niño).
+2. `02 // CFTC COT`: Commercial hedgers vs managed money net contracts and 3-year commercial percentile index with 80/20 extreme bounds.
+3. `03 // SEASONALITY`: Monthly excess return profile (%) across all 12 calendar months for Live Cattle and Feeder Cattle.
+4. `04 // DROUGHT & DXY`: US Plains Cattle Pasture Drought Severity Index (0–100) with severe herd liquidation threshold (60) and baseline normal (35).
+5. `05 // ENSO ONI`: NOAA ONI SST Anomaly historical curve, Feeder Cattle autumn calf run comparison (baseline vs Super El Niño damped curve), and the 5-channel Super El Niño transmission matrix.
+6. `06 // CORN VELOCITY`: Cross-asset corn price momentum (20d/60d) leading feedlot margin indicator and corn feed cost regime parity equilibrium table.
+7. `07 // ML ENSEMBLE`: Three-layer stacked meta-pipeline (HistGB + RF + ExtraTrees → LogisticRegression), live persisted artifact OOS accuracy/ROC-AUC/Brier diagnostics, probability reliability curve, and horizon sensitivity sweep.
+8. `08 // OPTIONS & LRP`: Black-76 CME futures options pricer, analytical Greeks, and USDA LRP floor vs. zero-cost collar feedlot margin payoff curves.
 
-### Workspace 4: `04 // PAPER PORTFOLIO` (`PORT <GO>`)
+### Workspace 4: `04 // PAPER PORTFOLIO`
 Persistent simulated account management engine:
 - Portfolio summary telemetry: Total Portfolio Equity, Available Cash, Open Position Count, Unrealized PnL, Realized PnL, and ROI.
 - Portfolio Margin Utilization & Broker Adapter Status (gross leverage, CME initial margin requirement, capital cushion %).
-- Active Open Positions Blotter (`POS <GO>`) with live market pricing, unrealized PnL, entry timestamp, and dynamic stop-loss/take-profit brackets.
-- Simulated Trade Execution History (`BLOT <GO>`) with CSV blotter export and Recent Signal & Circuit-Breaker Alerts (`ALERT <GO>`).
+- Active Open Positions Blotter with live market pricing, unrealized PnL, entry timestamp, and dynamic stop-loss/take-profit brackets.
+- Simulated Trade Execution History with CSV blotter export and Recent Signal & Circuit-Breaker Alerts.
 
-### Workspace 5: `05 // CME SPECS & ARCH` (`DES <GO>`)
+### Workspace 5: `05 // CME SPECS & ARCH`
 Institutional reference guide:
 - Complete CME/ICE exchange specifications matrix across the 8-asset universe (contract sizes, units, point multipliers, tick sizes, tick values, and initial margin requirements).
-- Full documentation of the 100% free open-source data architecture, including Yahoo Finance continuous futures, CFTC COT archives, FRED macro, US Drought Monitor, NOAA ONI archives, and deterministic synthetic benchmark fallback.
+- Full documentation of the public open-source data architecture, including Yahoo Finance continuous futures, CFTC COT archives, FRED macro, US Drought Monitor, USDA AMS Boxed Beef, NOAA ONI archives, and deterministic synthetic benchmark fallback.
 
-### Workspace 6: `06 // GLOBAL SUPPLY CHAIN & AIS` (`SUPP <GO>`)
+### Workspace 6: `06 // GLOBAL SUPPLY CHAIN & AIS`
 Physical livestock intelligence, maritime AIS fleet tracking, and industry economics desk structured across 6 dedicated sub-panes:
 
-1. **`01 // BREED & HERD GEOGRAPHY [GEOG]`**:
+1. **`01 // BREED & HERD GEOGRAPHY`**:
    - Global interactive geographic Scattergeo map plotting 11 major cattle nations by herd inventory and beef production.
    - Comprehensive breed taxonomy matrix detailing *Bos taurus* (Angus, Wagyu, Charolais, Hereford, Holstein) and *Bos indicus* / *Bubalus bubalis* (Nelore, Brahman, Indian Carabeef) with marbling potential, heat tolerance, market weights, and commercial utilization.
    - Finishing system breakdown (% Grain Feedlot vs % Pasture Grass-fed vs % Cull).
    - Individual Country Dossier Inspector with herd census, trade roles, carcass yields, and quarantine protocols.
 
-2. **`02 // SUPPLY & DEMAND MATRIX [SND]`**:
+2. **`02 // SUPPLY & DEMAND MATRIX`**:
    - Quantitative surplus/deficit scoring: Net S&D tension spread ($\text{Supply Score} - \text{Demand Score}$).
    - National Herd Cycle Phase indicator ($-100$ liquidation trough to $+100$ aggressive retention).
    - Plains pasture drought severity ratings and national per-capita beef consumption metrics.
    - Active biosecurity and phytosanitary border tracking (FMD vaccination zones, BSE negligible risk status, screwworm border barriers).
 
-3. **`03 // TRADE CORRIDORS & SANKEY [FLOW]`**:
+3. **`03 // TRADE CORRIDORS & SANKEY`**:
    - 3-tier interactive Plotly Sankey topology: Exporter Nations $\to$ Commodity Types (Chilled Cuts, Frozen Boneless, Live Feeder/Slaughter Cattle, Offal) $\to$ Importer Nations.
    - Bilateral trade flow matrices tracking annual tonnage, USD valuation, and transportation logistics modes (40ft Reefer, Livestock Carrier, Fast Reefer, Truck).
 
-4. **`04 // MARITIME AIS FLEET TRACKER [SHIP]`**:
+4. **`04 // MARITIME AIS FLEET TRACKER`**:
    - Real-time AIS maritime world map tracking 15 flagship specialized livestock carriers (*MV Ocean Drover*, *MV Nada*, *MV Al Kuwait*, *MV Brahman Express*, *MV Ocean Shearer*, *MV Gudali Express*, *MV Polaris 2*, etc.).
    - Maritime choke point detection: Automated alerts for passages through Suez Canal, Bab-el-Mandeb / Red Sea War Risk Area, Strait of Malacca, Strait of Gibraltar, and Lombok Strait.
    - Live Onboard Animal Welfare Telemetry: Fodder reserve days, water desalination capacity ($L/\text{day}$), mechanical ventilation air changes per hour (ACH: 60–85 ACH), and voyage heat stress indices (THI).
 
-5. **`05 // INDUSTRY COST WATERFALL [COST]`**:
+5. **`05 // INDUSTRY COST WATERFALL`**:
    - **Marine Mortality Insurance Engine:** Base premium (1.4%–3.8% CIF) with war-risk surcharges (+0.75%), seasonal heat stress multipliers (+0.65%), and accredited veterinarian discounts (-0.20%).
    - **Feedlot Cost-of-Gain (COG) Engine:** Dynamic calculation based on corn ($/bu), DDGS protein ($/ton), and alfalfa hay ($/ton) with yardage and financing charges.
    - **Packer Gross Processing Spread:** Live cattle cash price vs Choice boxed beef cutout + drop credit hide/offal byproduct value ($/head).
    - **Farm-to-Retail Cost Waterfall:** 10-stage cumulative cost accumulation from a 550 lb weaned calf to the retail supermarket meat counter.
 
-6. **`06 // GLOBAL BOVINE NEWS WIRE [NEWS]`**:
+6. **`06 // GLOBAL BOVINE NEWS WIRE`**:
    - Real-time streaming news engine integrating USDA FAS, CME Group Ag, Beef Central, and Meat & Livestock Australia (MLA).
    - Automated NLP sentiment classification (▲ Bullish, ▼ Bearish, ■ Neutral) and market impact scoring (**HIGH**, **MEDIUM**, **LOW**).
    - Category filtering across `[TRADE]`, `[MARITIME]`, `[CASH / PACKER]`, `[BIOSECURITY]`, `[CLIMATE]`, and `[POLICY]`.
@@ -494,7 +494,7 @@ python main.py --mode rebalance --enso super_elnino
 # 7. Train Walk-Forward ML Alpha Model & Output Feature Importances
 python main.py --mode train-ml --symbol LE=F
 
-# 8. Launch Bloomberg Terminal Interactive Web Dashboard
+# 8. Launch Institutional Web Workstation
 streamlit run ui/app.py
 # or
 python main.py --mode dashboard
@@ -502,10 +502,10 @@ python main.py --mode dashboard
 # 9. Launch Dashboard on Custom Port in Headless Mode
 streamlit run ui/app.py --server.port 8502 --server.headless true
 
-# 10. Deploy Permanently Free on Streamlit Community Cloud
+# 10. Deploy on Streamlit Community Cloud
 git remote add origin https://github.com/<your-username>/moo.git
 git push -u origin main
-# Then link repository on share.streamlit.io (zero credit card, free forever)
+# Then link repository on share.streamlit.io
 
 # 11. VS Code Dev Container & Docker Environment
 # - Pre-configured via .devcontainer/devcontainer.json (Python 3.11 Debian Bookworm)
@@ -599,16 +599,16 @@ python tests/smoke_test.py
 #### Dashboard, CLI & Packaging (`ui/app.py`, `main.py`, `execution/paper_trader.py`) — v2.1
 | Change | Detail |
 | :--- | :--- |
-| **Sidebar & Cockpit 01** | 7-factor sliders (incl. Corn Price Velocity), 7-factor Polar Radar (`ANR <GO>`), Half-Kelly sizing edge on `OMON <GO>` |
-| **Backtester 02** | Dynamic IC Re-weighting checkbox, Signal Dynamics & Half-Kelly chart (`KELLY <GO>`), Rolling 6M IC plot (`IC <GO>`) |
-| **Factor Research 03** | Added Tab `[06] CORN VELOCITY SPREAD (v2.0)` and Tab `[07] ML ENSEMBLE ARCHITECTURE (v2.0)` |
+| **Sidebar & Cockpit 01** | 7-factor sliders (incl. Corn Price Velocity), 7-factor Polar Radar, Half-Kelly sizing edge on Dispatch Ticket |
+| **Backtester 02** | Dynamic IC Re-weighting checkbox, Signal Dynamics & Half-Kelly chart, Rolling 6M IC plot |
+| **Factor Research 03** | Added Tab `06 // CORN VELOCITY` and Tab `07 // ML ENSEMBLE` |
 | **CLI & Type Hints** | Live scan prints 7-factor breakdown & Kelly %; fixed `typing.Optional` imports in `factors/crush_spread.py` and `data/trade_flows.py` |
 
 #### Live Data, Portfolio Backtest, ML Ops, Options & Execution (`v2.2`)
 | Change | Detail |
 | :--- | :--- |
-| **Live Public Feeds** | `MacroDataFetcher`: USDM Drought API, NOAA PSL ONI parser, USDA AMS Boxed Beef & FRED CPI with parquet fallbacks; live `AGRI DES <GO>` KPIs |
+| **Live Public Feeds** | `MacroDataFetcher`: USDM Drought API, NOAA PSL ONI parser, USDA AMS Boxed Beef & FRED CPI with parquet fallbacks; live Macro/USDA KPIs |
 | **Portfolio & Roll Backtest** | `BovineBacktester.run_portfolio_backtest()` across `LE+GF+ZC+HE`, bi-monthly CME roll friction, Kelly sizing mode & HTML/CSV exports |
 | **ML Ops & Calibration** | `BovineMLAlphaModel`: `joblib`/pickle artifact save/load, OOS ROC-AUC/Brier reliability curve & horizon sensitivity sweep |
-| **Options & Supply Alpha** | `Black76OptionPricer` & USDA LRP/collar payoff engine (`[08] OPTIONS & LRP HEDGE`); `compute_supply_chain_modifier()` |
-| **Alerts, Broker & CMD>** | `BovineAlertEngine`, `IBKRExecutionAdapter`/`LocalPaperBrokerAdapter`, interactive `CMD>` terminal & quick-jump keys |
+| **Options & Supply Alpha** | `Black76OptionPricer` & USDA LRP/collar payoff engine (`08 // OPTIONS & LRP`); `compute_supply_chain_modifier()` |
+| **Alerts, Broker & UI Overhaul** | `BovineAlertEngine`, `IBKRExecutionAdapter`/`LocalPaperBrokerAdapter`, `QUICK COMMAND` navigation, slate-obsidian/gold UI overhaul & `AppTest` verification |

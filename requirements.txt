@@ -1,4 +1,4 @@
-# 100% Free & Open-Source Dependencies for Cow Commodity Quantitative Trading
+# Open-Source Dependencies for Bovine Commodity Quantitative Trading
 pandas>=2.0.0
 numpy>=1.24.0
 scipy>=1.10.0

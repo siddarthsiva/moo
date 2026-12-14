@@ -34,7 +34,7 @@ def print_banner():
     | |\/| | (_) | (_) | | (_) | || / _` | ' \  _|
     |_|  |_|\___/ \___/   \__\_\\_,_\__,_|_||_\__|
     Ultimate Multi-Factor Bovine Commodity Trading Engine
-    100% Free & Open-Source Institutional Quantitative Platform
+    Institutional Open-Source Quantitative Platform
   ========================================================================
     """
     print(banner)

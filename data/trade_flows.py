@@ -111,7 +111,7 @@ class GlobalBovineTradeFlowsEngine:
         colors = []
         for label in labels:
             if label in exporters:
-                colors.append("rgba(255, 153, 0, 0.8)") # Bloomberg Orange
+                colors.append("rgba(229, 169, 60, 0.85)") # Institutional Gold
             elif label in commodities:
                 colors.append("rgba(0, 204, 153, 0.8)") # Emerald Green
             else:
