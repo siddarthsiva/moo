@@ -642,6 +642,8 @@ WORKSPACES = [
     "06 // GLOBAL SUPPLY CHAIN & AIS"
 ]
 
+if "pending_workspace" in st.session_state:
+    st.session_state["nav_workspace"] = st.session_state.pop("pending_workspace")
 if "nav_workspace" not in st.session_state:
     st.session_state["nav_workspace"] = "01 // LIVE COCKPIT"
 
@@ -651,7 +653,8 @@ cmd_input = st.sidebar.text_input(
     placeholder="e.g. BTST, ANR, PORT, DES, SUPP, LE, GF",
     help="Type Bloomberg shortcut (BQ, BTST, ANR, PORT, DES, SUPP, LE, GF) and press Enter"
 ).strip().upper()
-if cmd_input:
+if cmd_input and cmd_input != st.session_state.get("last_cmd_input", ""):
+    st.session_state["last_cmd_input"] = cmd_input
     if any(k in cmd_input for k in ("BTST", "BACKTEST")):
         st.session_state["nav_workspace"] = "02 // STRATEGY BACKTESTER"
     elif any(k in cmd_input for k in ("ANR", "FACTOR", "ML", "OPT", "LRP")):
@@ -668,6 +671,8 @@ if cmd_input:
         st.session_state["focus_symbol"] = "GF=F (Feeder Cattle Futures)"
     elif "LE" in cmd_input:
         st.session_state["focus_symbol"] = "LE=F (Live Cattle Futures)"
+elif not cmd_input:
+    st.session_state["last_cmd_input"] = ""
 
 app_mode = st.sidebar.radio(
     "FUNCTION DIRECTORY",
@@ -864,22 +869,22 @@ if app_mode == "01 // LIVE COCKPIT":
     # Interactive Quick-Jump Function Keys
     qk_cols = st.columns(6)
     if qk_cols[0].button("[F2] COCKPIT // BQ", width="stretch"):
-        st.session_state["nav_workspace"] = "01 // LIVE COCKPIT"
+        st.session_state["pending_workspace"] = "01 // LIVE COCKPIT"
         st.rerun()
     if qk_cols[1].button("[F3] RESEARCH // ANR", width="stretch"):
-        st.session_state["nav_workspace"] = "03 // FACTOR RESEARCH"
+        st.session_state["pending_workspace"] = "03 // FACTOR RESEARCH"
         st.rerun()
     if qk_cols[2].button("[F5] BACKTEST // BTST", width="stretch"):
-        st.session_state["nav_workspace"] = "02 // STRATEGY BACKTESTER"
+        st.session_state["pending_workspace"] = "02 // STRATEGY BACKTESTER"
         st.rerun()
     if qk_cols[3].button("[F7] PORTFOLIO // PORT", width="stretch"):
-        st.session_state["nav_workspace"] = "04 // PAPER PORTFOLIO"
+        st.session_state["pending_workspace"] = "04 // PAPER PORTFOLIO"
         st.rerun()
     if qk_cols[4].button("[F9] SPECS // DES", width="stretch"):
-        st.session_state["nav_workspace"] = "05 // CME SPECS & ARCH"
+        st.session_state["pending_workspace"] = "05 // CME SPECS & ARCH"
         st.rerun()
     if qk_cols[5].button("[F11] SUPPLY // SUPP", width="stretch"):
-        st.session_state["nav_workspace"] = "06 // GLOBAL SUPPLY CHAIN & AIS"
+        st.session_state["pending_workspace"] = "06 // GLOBAL SUPPLY CHAIN & AIS"
         st.rerun()
 
     # Macro Climatology & USDA Fundamental Telemetry Strip (AGRI DES <GO>)
