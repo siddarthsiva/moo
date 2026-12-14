@@ -1,4 +1,4 @@
-# Project MOO // Dashboard Control Guide — v2.0
+# Project MOO // Dashboard Control Guide — v2.1
 
 This document outlines all commands and procedures to **start up**, **access**, **shut down**, and **troubleshoot** the Bloomberg Terminal-style Streamlit quantitative dashboard (`ui/app.py`).
 
@@ -100,8 +100,8 @@ Once started, open any web browser and navigate to:
 
 ### The 6 Bloomberg Terminal Workstations:
 1. **`01 // LIVE COCKPIT`**: Real-time institutional trading desk featuring the 8-asset Quote Board (`BQ <GO>`), Fundamental & ENSO Telemetry Strip (`AGRI DES <GO>`), Multi-Horizon Trend Matrix (`TREND <GO>`), 12 interactive Plotly charts (`GP <GO>`, `CRUSH <GO>`, `CORR <GO>`, `ANR <GO>`, `FWD <GO>`, `VOL <GO>`, `COF <GO>`, `PACK <GO>`, `COT <GO>`, `SPRD <GO>`, `MD <GO>`, `STRESS <GO>`), Risk Telemetry (`MARG <GO>`), Factor Decomposition, Execution Dispatch Ticket (`OMON <GO>`), Order Blotter (`BLOT <GO>`), and Live Bovine News Wire (`NEWS <GO>`).
-2. **`02 // STRATEGY BACKTESTER`**: Event-driven backtester (`BTST <GO>`) simulating Directional Multi-Factor and Feeder/Live Cattle Spread Trading. Includes equity curve vs benchmark, underwater drawdowns, 14 tear-sheet metrics, monthly returns matrix, and trade audit log.
-3. **`03 // FACTOR RESEARCH`**: Five dedicated research panes (`ANR <GO>`) covering Cattle Crush feedlot economics, CFTC COT smart-money accumulation, biological monthly seasonality, US Plains pasture drought severity, and NOAA ONI SST climatology.
+2. **`02 // STRATEGY BACKTESTER`**: Event-driven backtester (`BTST <GO>`) simulating Directional Multi-Factor and Feeder/Live Cattle Spread Trading. Includes Walk-Forward ML Alpha (`v2.0`) and Dynamic IC Re-weighting (`v2.0`) toggles, equity curve vs benchmark, underwater drawdowns, Signal Dynamics & Half-Kelly Sizing (`KELLY <GO>`), Rolling 6-Month Information Coefficient (`IC <GO>`), 14 tear-sheet metrics, monthly returns matrix, and trade audit log.
+3. **`03 // FACTOR RESEARCH`**: Seven dedicated research panes (`ANR <GO>`) covering `[01] CATTLE CRUSH SPREAD`, `[02] CFTC COT POSITIONING`, `[03] BIOLOGICAL SEASONALITY`, `[04] DROUGHT & MACRO DXY`, `[05] ENSO ONI CLIMATOLOGY`, `[06] CORN VELOCITY SPREAD (v2.0)`, and `[07] ML ENSEMBLE ARCHITECTURE (v2.0)`.
 4. **`04 // PAPER PORTFOLIO`**: Live simulated portfolio accounting (`PORT <GO>`) tracking cash, equity, open position brackets (`POS <GO>`), and trade execution history (`BLOT <GO>`).
 5. **`05 // CME SPECS & ARCH`**: Contract specifications matrix (`DES <GO>`) for all 8 instruments, plus architecture documentation for the 100% free data pipeline.
 6. **`06 // GLOBAL SUPPLY CHAIN & AIS`**: Physical commodity, maritime AIS fleet tracking, and industry economics desk (`SUPP <GO>`). Features 6 sub-panes:
@@ -121,7 +121,7 @@ Once started, open any web browser and navigate to:
   - **Cache Invalidation TTL:** 300-second (5-minute) automated cache cycle ensuring live quote currency without incurring cloud rate-limiting.
 - **Climatology Compensation Engine:** Dropdown to toggle active climate regimes (`Super El Niño`, `El Niño`, `Neutral`, `La Niña`).
 - **Apply Regime Factor Weights `[F4]`:** Instantly sets recommended alpha weights for the active climate regime.
-- **Factor Weight Sliders:** Real-time continuous adjustment of individual factor allocations (Crush Margin, CFTC COT, Seasonality, Drought/Macro, Kalman Trend, ML Ensemble).
+- **Factor Weight Sliders:** Real-time continuous adjustment of all 7 factor allocations (`Crush / Feedlot Spread`, `CFTC Smart Money COT`, `Biological Seasonality`, `Drought & Macro DXY`, `Kalman + MACD + Squeeze`, `Corn Price Velocity (v2.0)`, and `Stacked ML Ensemble Alpha`).
 - **Bloomberg Function Keys:** Navigation shortcuts in top header (`[F1: HELP]` to `[F12: VaR]`).
 
 ### Multi-Display & Universal Device Responsive Design:
@@ -221,6 +221,7 @@ Before launching the dashboard, you can verify that all 12 quantitative componen
 
 ```powershell
 python -m unittest tests/test_all.py
+python tests/smoke_test.py
 ```
 
 ---

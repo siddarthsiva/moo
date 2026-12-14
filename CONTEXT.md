@@ -283,13 +283,15 @@ Futures contracts carry significant leverage. The execution engine enforces stri
 ```
 C:\projects\moo\
 │
+├── .devcontainer/
+│   └── devcontainer.json     # VS Code Dev Container config (Python 3.11 + auto-Streamlit)
 ├── .streamlit/
 │   └── config.toml           # Bloomberg Terminal dark theme & headless server parameters
 ├── .gitignore                # Git ignore patterns for Python bytecode & virtual envs
 ├── config.py                 # CME contract specifications, crush models, risk parameters, factor weights
 ├── main.py                   # Command-line orchestrator (scan, backtest, rebalance, dashboard, train-ml)
 ├── requirements.txt          # 100% free open-source dependencies (pandas, numpy, scipy, yfinance, pyarrow)
-├── README.md                 # System overview and quickstart guide
+├── README.md                 # System overview and quickstart guide (v2.1)
 ├── CONTEXT.md                # (This file) Complete technical context, math, and domain manual
 ├── DASHBOARD_COMMANDS.md     # Bloomberg terminal dashboard lifecycle and execution control guide
 │
@@ -297,12 +299,17 @@ C:\projects\moo\
 │   ├── paper_portfolio.json  # Persistent simulated portfolio ledger
 │   └── *.parquet, *.pkl      # Aligned OHLCV, COT, Drought & NOAA ONI binary stores
 │
-├── data/                     # Free Data Acquisition Pipeline
+├── data/                     # Free Data Acquisition & Physical Supply Intelligence
 │   ├── __init__.py
 │   ├── data_loader.py        # Unified market loader with live Yahoo Finance feeds & parquet caching
 │   ├── cot_fetcher.py        # Public CFTC Commitments of Traders downloader & parser
 │   ├── macro_fetcher.py      # Free FRED macro series, US Drought Monitor & NOAA ONI SST loader
-│   └── mock_generator.py     # Stochastic synthetic generator for deterministic 8-asset testing
+│   ├── mock_generator.py     # Stochastic synthetic generator for deterministic 8-asset testing
+│   ├── global_production.py  # Country-level cattle census, breed taxonomy & carcass yields
+│   ├── supply_demand.py      # Global S&D balances, herd cycle phase scores & biosecurity alerts
+│   ├── trade_flows.py        # Bilateral trade matrices, corridors & Sankey flow engine
+│   ├── maritime_ais.py       # Real-time livestock carrier AIS tracker & welfare telemetry
+│   └── news_engine.py        # Agribusiness RSS aggregator & Bloomberg wire engine
 │
 ├── factors/                  # Quantitative Factor Modules
 │   ├── __init__.py
@@ -310,13 +317,14 @@ C:\projects\moo\
 │   ├── sentiment_cot.py      # Commercial Smart Money index and speculator crowding factor
 │   ├── seasonality.py        # Biological cattle calendar and climatology regressions
 │   ├── macro_weather.py      # Drought severity, NOAA ONI, DXY elasticity, and protein substitution
-│   ├── technical.py          # Kalman trend filter, Donchian channels, RSI, Garman-Klass vol
-│   └── factor_engine.py      # Composite alpha aggregator & Information Coefficient (IC) engine
+│   ├── technical.py          # Kalman trend, MACD, Bollinger Squeeze, CMO, Donchian & GK vol (v2.0)
+│   ├── factor_engine.py      # 6-base composite alpha, Corn Velocity, rolling IC & vol dampener (v2.0)
+│   └── industry_costs.py     # Marine mortality insurance, charter freight, feedlot COG & packer margins
 │
 ├── models/                   # Prediction & Strategy Logic
 │   ├── __init__.py
-│   ├── ml_predictor.py       # Walk-forward ensemble ML alpha predictor with pure-NumPy fallback
-│   └── strategy.py           # Directional alpha & Cattle Crush spread trading signal engine
+│   ├── ml_predictor.py       # Walk-forward 3-layer stacked ML ensemble (HistGB+RF+ET -> meta-LR) (v2.0)
+│   └── strategy.py           # Directional & spread signal engine with Half-Kelly sizing & alpha filter (v2.0)
 │
 ├── execution/                # Execution & Risk Control
 │   ├── __init__.py
@@ -330,11 +338,13 @@ C:\projects\moo\
 │
 ├── ui/                       # User Interface
 │   ├── __init__.py
-│   └── app.py                # Bloomberg Terminal quantitative trading dashboard (6 workspaces, live CME feeds)
+│   ├── app.py                # Bloomberg Terminal quantitative trading dashboard (6 workspaces, live CME feeds)
+│   └── supply_chain_view.py  # Workstation 06 UI (Breed map, S&D, Sankey, AIS fleet, Costs, News)
 │
 └── tests/                    # Testing Suite
     ├── __init__.py
-    └── test_all.py           # Exhaustive unit and integration test suite (100% pass)
+    ├── test_all.py           # Exhaustive unit and integration test suite (12 tests, 100% pass)
+    └── smoke_test.py         # v2.0 quick smoke test for strategy & factor pipeline validation
 ```
 
 ---
@@ -373,7 +383,7 @@ Comprehensive real-time trading station featuring 19 integrated components:
 5. Chart 1 (`GP <GO>`): Primary Technical Candlestick Terminal with Adaptive Kalman Trend, EMAs, Bollinger Bands, Stops, Volume, RSI, and MACD.
 6. Chart 2 (`CRUSH <GO>`): Cattle Crush Margin Spread Monitor ($/head) with 30D SMA and Feeder/Live parity ratio.
 7. Chart 3 (`CORR <GO>`): 60-Day Rolling Cross-Commodity Correlation Heatmap matrix.
-8. Chart 4 (`ANR <GO>`): Multi-Factor Institutional Polar Radar Decomposition.
+8. Chart 4 (`ANR <GO>`): Multi-Factor Institutional Polar Radar Decomposition across all 7 quantitative factors.
 9. Chart 5 (`FWD <GO>`): Forward Term Structure Curve displaying prompt shortage backwardation premiums.
 10. Chart 6 (`VOL <GO>`): Realized Volatility Term-Structure Cone across 5D to 180D windows.
 11. Chart 7 (`COF <GO>`): USDA Cattle on Feed Monthly Placements, Marketings & Inventory % YoY.
@@ -384,24 +394,28 @@ Comprehensive real-time trading station featuring 19 integrated components:
 16. Chart 12 (`STRESS <GO>`): Value at Risk Return Distribution with 3 Macro Stress Scenarios (Blizzard Mud Drag, Feed Spike, Heifer Squeeze).
 17. Institutional Risk & Margin Telemetry Table (`MARG <GO>`) with VaR 95/99, Expected Shortfall, Drawdown, and Leverage.
 18. Mathematical Factor Attribution & Decomposition Matrix (`ANR <GO>`).
-19. 3-Column Execution Dispatch Ticket (`OMON <GO>`), Active Order Blotter (`BLOT <GO>`), and Live Financial News Wire (`NEWS <GO>`).
+19. 3-Column Execution Dispatch Ticket (`OMON <GO>`, including Half-Kelly sizing edge), Active Order Blotter (`BLOT <GO>`), and Live Financial News Wire (`NEWS <GO>`).
 
 ### Workspace 2: `02 // STRATEGY BACKTESTER` (`BTST <GO>`)
 Event-driven futures simulation platform providing:
-- Parameter configuration: Symbol selection (`LE=F`, `GF=F`), Strategy mode (Directional Multi-Factor vs Feeder/Live Spread Trading), date ranges, initial capital, volatility targeting toggle, ATR stops, Chandelier trailing exits, and ML walk-forward loop toggle.
+- Parameter configuration: Symbol selection (`LE=F`, `GF=F`), Strategy mode (Directional Multi-Factor vs Feeder/Live Spread Trading), initial capital, Walk-Forward ML Alpha toggle (`v2.0`), and Dynamic IC Re-weighting toggle (`v2.0`).
 - Cumulative equity growth curve plotted against Buy & Hold benchmark.
 - Underwater drawdown profile (%) tracking peak-to-trough drawdowns and recovery periods.
+- Signal Dynamics & Half-Kelly Position Sizing Hints (`KELLY <GO>`) dual-pane chart comparing composite alpha, target weight, and rolling Half-Kelly allocation %.
+- Rolling 6-Month Information Coefficient (`IC <GO>`) per-factor Spearman IC time-series plot.
 - 14 institutional tear-sheet performance metrics (CAGR, Annualized Volatility, Sharpe Ratio, Sortino Ratio, Calmar Ratio, Max Drawdown, Max DD Duration, Total Executed Trades, Win Rate, Profit Factor, Average Trade PnL).
 - Compounded Monthly Returns Matrix (%) heatmap table.
 - Executed Trade Journal Audit Log tracking entry/exit timestamps, executed prices, contracts, PnL, commissions, and exit triggers.
 
 ### Workspace 3: `03 // FACTOR RESEARCH` (`ANR <GO>`)
-Deep-dive mathematical research panes across 5 dedicated sub-workspaces:
+Deep-dive mathematical research panes across 7 dedicated sub-workspaces:
 1. `[01] CATTLE CRUSH SPREAD`: Feedlot gross margin ($/head) with zero-line boundary and Feeder-to-Live price ratio against regime parity (1.35 neutral, 1.42 Super El Niño).
 2. `[02] CFTC COT POSITIONING`: Commercial hedgers vs managed money net contracts and 3-year commercial percentile index with 80/20 extreme bounds.
 3. `[03] BIOLOGICAL SEASONALITY`: Monthly excess return profile (%) across all 12 calendar months for Live Cattle and Feeder Cattle.
 4. `[04] DROUGHT & MACRO DXY`: US Plains Cattle Pasture Drought Severity Index (0–100) with severe herd liquidation threshold (60) and baseline normal (35).
 5. `[05] ENSO ONI CLIMATOLOGY`: NOAA ONI SST Anomaly historical curve, Feeder Cattle autumn calf run comparison (baseline vs Super El Niño damped curve), and the 5-channel Super El Niño transmission matrix.
+6. `[06] CORN VELOCITY SPREAD (v2.0)`: Cross-asset corn price momentum (20d/60d) leading feedlot margin indicator and corn feed cost regime parity equilibrium table.
+7. `[07] ML ENSEMBLE ARCHITECTURE (v2.0)`: Three-layer stacked meta-pipeline (HistGB + RF + ExtraTrees → LogisticRegression), smooth `tanh` calibration, and top 12 feature importance ranking.
 
 ### Workspace 4: `04 // PAPER PORTFOLIO` (`PORT <GO>`)
 Persistent simulated account management engine:
@@ -504,6 +518,7 @@ Project MOO maintains an exhaustive test suite with 100% pass rates across all m
 
 ```powershell
 python -m unittest tests/test_all.py
+python tests/smoke_test.py
 ```
 
 ### Verified Test Cases:
@@ -512,13 +527,14 @@ python -m unittest tests/test_all.py
 3. `test_cot_sentiment_factor`: Verifies CFTC commercial net percentile index and speculator crowding penalty score.
 4. `test_seasonality_factor`: Verifies biological monthly excess return regressions and Fourier harmonic series.
 5. `test_macro_weather_factor`: Verifies Plains pasture drought severity, DXY currency elasticity, and protein substitution ratio scores.
-6. `test_technical_factors`: Verifies 1D adaptive Kalman filter, 14-day ATR, RSI(14), and Garman-Klass volatility efficiency.
-7. `test_factor_engine`: Verifies factor matrix assembly, composite alpha calculation, and rolling Information Coefficient (IC) telemetry.
-8. `test_ml_alpha_model`: Verifies feature engineering, 5-day embargo cross-validation, and pure-NumPy Ridge fallback prediction.
+6. `test_technical_factors`: Verifies 1D adaptive Kalman filter, 14-day ATR, RSI(14), Garman-Klass volatility efficiency, MACD histogram signal, Bollinger Band Squeeze, and Chande Momentum Oscillator (CMO).
+7. `test_factor_engine`: Verifies 6-base-factor matrix assembly (including `corn_velocity`), composite alpha calculation, rolling Information Coefficient (IC) telemetry, and $6 \times 6$ factor correlation matrix.
+8. `test_ml_alpha_model`: Verifies feature engineering, 5-day embargo cross-validation, and stacked ensemble / pure-NumPy Ridge fallback prediction.
 9. `test_risk_manager`: Verifies continuous volatility-targeted contract sizing and dynamic stop-loss/take-profit exit triggers.
-10. `test_backtest_simulation`: Verifies event-driven simulation, realistic slippage/commissions, tear-sheet metrics, and monthly return heatmaps.
+10. `test_backtest_simulation`: Verifies event-driven simulation, `kelly_fraction` and `corn_velocity` signal columns, realistic slippage/commissions, tear-sheet metrics, and monthly return heatmaps.
 11. `test_paper_trader_scan_and_execute`: Verifies live multi-asset signal scanning and persistent portfolio ledger updates.
 12. `test_super_elnino_compensation`: Verifies end-to-end Super El Niño climatology compensation (ONI classification, heifer retention alpha boost, autumn calf run damping, and feedlot mud drag).
+13. `tests/smoke_test.py`: Validates end-to-end v2.0/v2.1 `BovineQuantitativeStrategy` signal pipeline (`target_weight`, `kelly_fraction`, `corn_velocity`).
 
 
 ---
@@ -568,3 +584,11 @@ python -m unittest tests/test_all.py
 | :--- | :--- |
 | **`corn_velocity` factor** | Added to both `DEFAULT_FACTOR_WEIGHTS` (7%) and `SUPER_ELNINO_FACTOR_WEIGHTS` (10%) |
 | **Weight rebalancing** | All factors renormalized to sum to 1.0 with corn_velocity included |
+
+#### Dashboard, CLI & Packaging (`ui/app.py`, `main.py`, `execution/paper_trader.py`) — v2.1
+| Change | Detail |
+| :--- | :--- |
+| **Sidebar & Cockpit 01** | 7-factor sliders (incl. Corn Price Velocity), 7-factor Polar Radar (`ANR <GO>`), Half-Kelly sizing edge on `OMON <GO>` |
+| **Backtester 02** | Dynamic IC Re-weighting checkbox, Signal Dynamics & Half-Kelly chart (`KELLY <GO>`), Rolling 6M IC plot (`IC <GO>`) |
+| **Factor Research 03** | Added Tab `[06] CORN VELOCITY SPREAD (v2.0)` and Tab `[07] ML ENSEMBLE ARCHITECTURE (v2.0)` |
+| **CLI & Type Hints** | Live scan prints 7-factor breakdown & Kelly %; fixed `typing.Optional` imports in `factors/crush_spread.py` and `data/trade_flows.py` |
